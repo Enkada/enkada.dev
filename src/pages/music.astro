@@ -1,7 +1,7 @@
 ---
 import Base from '@/layouts/Base.astro'
 import PageShell from '@/components/PageShell.astro'
-import { BATCH, accentHue, coverUrl, fmtDuration, type Song } from '@/lib/songs'
+import { BATCH, accentHue, fmtDuration, splitTrackNum, type Song } from '@/lib/songs'
 import songsData from '@/data/songs.json'
 // The full library ships as a hashed asset, fetched lazily by the client
 // script for search + infinite scroll. The first batch below is rendered
@@ -45,19 +45,21 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 				{
 					initial.map((song, i) => (
 						<li class="track">
-							<span class="track__num">{String(i + 1).padStart(2, '0')}</span>
+							<span class="track__num"><span class="track__num-pad">{splitTrackNum(i)[0]}</span>{splitTrackNum(i)[1]}</span>
 							<div class="track__cover" style={`--hue: ${accentHue(song.id)}`}>
-								{coverUrl(song) ? (
-									<img src={coverUrl(song)} alt="" loading="lazy" decoding="async" />
+								{song.cover ? (
+									<img src={song.cover} alt="" loading="lazy" decoding="async" />
 								) : (
 									<span class="track__cover-fallback">{song.title.charAt(0)}</span>
 								)}
 							</div>
 							<div class="track__meta">
-								<span class="track__title">{song.title}</span>
-								{song.subtitle && <span class="track__subtitle">{song.subtitle}</span>}
+								<span class="track__line">
+									<span class="track__title">{song.title}</span>
+									{song.subtitle && <span class="track__subtitle">{song.subtitle}</span>}
+								</span>
+								<span class="track__artist">{song.artist}</span>
 							</div>
-							<span class="track__artist">{song.performer_title}</span>
 							<span class="track__time">{fmtDuration(song.duration)}</span>
 						</li>
 					))
@@ -76,7 +78,7 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 </Base>
 
 <script>
-	import { BATCH, accentHue, coverUrl, fmtDuration, type Song } from '@/lib/songs'
+	import { BATCH, accentHue, fmtDuration, splitTrackNum, type Song } from '@/lib/songs'
 
 	// Fetched once per session; survives soft navigations away and back.
 	let songsCache: Song[] | null = null
@@ -114,15 +116,18 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 
 			const num = document.createElement('span')
 			num.className = 'track__num'
-			num.textContent = String(index + 1).padStart(2, '0')
+			const [pad, rest] = splitTrackNum(index)
+			const padSpan = document.createElement('span')
+			padSpan.className = 'track__num-pad'
+			padSpan.textContent = pad
+			num.append(padSpan, rest)
 
 			const cover = document.createElement('div')
 			cover.className = 'track__cover'
 			cover.style.setProperty('--hue', String(accentHue(song.id)))
-			const url = coverUrl(song)
-			if (url) {
+			if (song.cover) {
 				const img = document.createElement('img')
-				img.src = url
+				img.src = song.cover
 				img.alt = ''
 				img.loading = 'lazy'
 				img.decoding = 'async'
@@ -136,26 +141,28 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 
 			const meta = document.createElement('div')
 			meta.className = 'track__meta'
+			const line = document.createElement('span')
+			line.className = 'track__line'
 			const title = document.createElement('span')
 			title.className = 'track__title'
 			title.textContent = song.title
-			meta.append(title)
+			line.append(title)
 			if (song.subtitle) {
 				const subtitle = document.createElement('span')
 				subtitle.className = 'track__subtitle'
 				subtitle.textContent = song.subtitle
-				meta.append(subtitle)
+				line.append(subtitle)
 			}
-
 			const artist = document.createElement('span')
 			artist.className = 'track__artist'
-			artist.textContent = song.performer_title
+			artist.textContent = song.artist
+			meta.append(line, artist)
 
 			const time = document.createElement('span')
 			time.className = 'track__time'
 			time.textContent = fmtDuration(song.duration)
 
-			li.append(num, cover, meta, artist, time)
+			li.append(num, cover, meta, time)
 			return li
 		}
 
@@ -166,7 +173,7 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 				? songsCache.filter(
 						(s) =>
 							s.title.toLowerCase().includes(q) ||
-							s.performer_title.toLowerCase().includes(q),
+							s.artist.toLowerCase().includes(q),
 					)
 				: songsCache
 
@@ -352,7 +359,7 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 
 	.track {
 		display: grid;
-		grid-template-columns: 2.5rem auto minmax(0, 1fr) auto auto;
+		grid-template-columns: 2.5rem auto minmax(0, 1fr) auto;
 		align-items: center;
 		gap: 1rem;
 		padding: 0.55rem 0.85rem;
@@ -376,7 +383,12 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 			font-size: 0.8rem;
 			color: var(--color-text-faint);
 			text-align: right;
+			font-variant-numeric: tabular-nums;
 			transition: color 0.18s;
+		}
+
+		&__num-pad {
+			opacity: 0.35;
 		}
 
 		&__cover {
@@ -411,6 +423,13 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 			gap: 0.1rem;
 		}
 
+		&__line {
+			display: flex;
+			align-items: baseline;
+			gap: 0.5rem;
+			min-width: 0;
+		}
+
 		&__title {
 			color: var(--color-text-title);
 			font-weight: 500;
@@ -425,16 +444,15 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 			white-space: nowrap;
 			overflow: hidden;
 			text-overflow: ellipsis;
+			flex-shrink: 4;
 		}
 
 		&__artist {
 			color: var(--color-text-muted);
-			font-size: 0.85rem;
+			font-size: 0.8rem;
 			white-space: nowrap;
 			overflow: hidden;
 			text-overflow: ellipsis;
-			text-align: right;
-			max-width: 14rem;
 		}
 
 		&__time {
@@ -447,12 +465,8 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 
 	@media (width < 640px) {
 		.track {
-			grid-template-columns: 1.75rem auto minmax(0, 1fr) auto;
+			grid-template-columns: 2.1rem auto minmax(0, 1fr) auto;
 			gap: 0.75rem;
-
-			&__artist {
-				display: none;
-			}
 		}
 	}
 
