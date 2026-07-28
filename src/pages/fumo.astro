@@ -222,7 +222,8 @@ const filters = [
 			filter: drop-shadow(0 10px 18px hsl(0 0% 0% / 0.45));
 			transition:
 				transform 0.45s var(--ease-out),
-				filter 0.45s;
+				filter 0.45s,
+				opacity 0.45s;
 		}
 
 		&__tag {
@@ -276,6 +277,7 @@ const filters = [
 		&--want {
 			.fumo__img {
 				filter: grayscale(0.85) brightness(0.7) drop-shadow(0 10px 18px hsl(0 0% 0% / 0.45));
+				opacity: 0.45;
 			}
 			.fumo__stage::before {
 				opacity: 0.2;
@@ -288,6 +290,7 @@ const filters = [
 
 			&:hover .fumo__img {
 				filter: grayscale(0) brightness(1) drop-shadow(0 10px 18px hsl(0 0% 0% / 0.45));
+				opacity: 1;
 			}
 		}
 	}

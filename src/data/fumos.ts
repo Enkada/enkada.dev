@@ -73,6 +73,7 @@ export const fumos: Fumo[] = [
 		shortName: 'Yuyuko',
 		fullName: 'Yuyuko Saigyouji',
 		color: '#f791b8',
+		isObtained: true,
 	},
 	{
 		id: 'youmu',
