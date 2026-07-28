@@ -1,0 +1,50 @@
+---
+import PageHeader from './PageHeader.astro'
+import Aside from './Aside.astro'
+
+interface Props {
+	title: string
+	subtitle?: string
+}
+
+const { title, subtitle } = Astro.props
+---
+
+<div class="page">
+	<Aside variant="ambient" />
+	<div class="page__inner">
+		<PageHeader title={title} subtitle={subtitle}>
+			<slot name="aux" slot="aux" />
+		</PageHeader>
+		<main class="page__body">
+			<slot />
+		</main>
+	</div>
+</div>
+
+<style lang="scss" is:global>
+	.page {
+		min-height: 100dvh;
+		padding: var(--page-pad);
+
+		&__inner {
+			max-width: 78rem;
+			margin-inline: auto;
+			display: flex;
+			flex-direction: column;
+			gap: clamp(2.5rem, 5vh, 4rem);
+		}
+
+		&__body {
+			display: flex;
+			flex-direction: column;
+			/* fade only (no transform) so it never becomes the containing block for
+			   a position:fixed child such as the back-to-top button */
+			animation: fade-in 0.75s ease 0.18s backwards;
+		}
+	}
+
+	.page .page-header {
+		animation: rise 0.7s var(--ease-out) backwards;
+	}
+</style>

@@ -1,0 +1,147 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageShell from '@/components/PageShell.astro'
+
+type Spec = { k: string; v: string; note?: string }
+type Group = { id: string; title: string; specs: Spec[] }
+
+// Placeholder values — swap these for the real rig later.
+const groups: Group[] = [
+	{
+		id: 'core',
+		title: 'The Rig',
+		specs: [
+			{ k: 'CPU', v: 'AMD Ryzen 7 7800X3D', note: '8C / 16T' },
+			{ k: 'GPU', v: 'NVIDIA RTX 4070 Ti', note: '12 GB' },
+			{ k: 'RAM', v: '32 GB DDR5-6000', note: '2 × 16' },
+			{ k: 'Motherboard', v: 'ASUS TUF B650-Plus' },
+			{ k: 'Storage', v: '2 TB NVMe + 4 TB HDD' },
+			{ k: 'PSU', v: 'Corsair RM850x · 850 W' },
+			{ k: 'Cooler', v: 'Thermalright Peerless Assassin' },
+			{ k: 'Case', v: 'Fractal North' },
+		],
+	},
+	{
+		id: 'desk',
+		title: 'Desk',
+		specs: [
+			{ k: 'Monitor', v: 'LG 34" UltraWide', note: '3440×1440 · 144 Hz' },
+			{ k: 'Keyboard', v: 'Keychron K2 · Browns' },
+			{ k: 'Mouse', v: 'Logitech G502 X' },
+			{ k: 'Audio', v: 'Sennheiser HD 560S' },
+			{ k: 'Mic', v: 'FIFINE AM8' },
+			{ k: 'Deskmat', v: 'Generic XL felt' },
+		],
+	},
+	{
+		id: 'software',
+		title: 'Software',
+		specs: [
+			{ k: 'OS', v: 'Windows 11 + WSL2' },
+			{ k: 'Editor', v: 'VS Code', note: 'Catppuccin Mocha' },
+			{ k: 'Terminal', v: 'Windows Terminal · pwsh' },
+			{ k: 'Browser', v: 'Firefox' },
+			{ k: 'LLMs', v: 'Ollama · LM Studio' },
+			{ k: 'Notes', v: 'Obsidian' },
+		],
+	},
+]
+---
+
+<Base title="Uses · Enkada" description="The hardware, software, and desk setup I use daily.">
+	<PageShell title="Uses" subtitle="Hardware · software · the desk">
+		<div class="uses">
+			{
+				groups.map((group) => (
+					<section class="spec" aria-labelledby={`spec-${group.id}`}>
+						<header class="spec__head">
+							<h2 id={`spec-${group.id}`} class="spec__title">
+								{group.title}
+							</h2>
+						</header>
+						<dl class="spec__list">
+							{group.specs.map((item) => (
+								<div class="spec__row">
+									<dt class="spec__key label">{item.k}</dt>
+									<dd class="spec__val">
+										{item.v}
+										{item.note && <span class="spec__note">{item.note}</span>}
+									</dd>
+								</div>
+							))}
+						</dl>
+					</section>
+				))
+			}
+		</div>
+	</PageShell>
+</Base>
+
+<style lang="scss" is:global>
+	.uses {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+		gap: clamp(1.25rem, 2.5vw, 2rem);
+		align-items: start;
+	}
+
+	.spec {
+		padding: clamp(1.25rem, 2vw, 1.85rem);
+		border-radius: var(--radius);
+		background:
+			radial-gradient(120% 90% at 0% 0%, var(--color-accent-glow), transparent 55%),
+			var(--color-surface);
+		border: 1px solid var(--color-border);
+
+		&__head {
+			padding-bottom: 1.1rem;
+			margin-bottom: 0.5rem;
+			border-bottom: 1px solid var(--color-border);
+		}
+
+		&__title {
+			font-size: 1.5rem;
+			font-weight: 700;
+		}
+
+		&__list {
+			display: flex;
+			flex-direction: column;
+		}
+
+		&__row {
+			display: grid;
+			grid-template-columns: 7rem 1fr;
+			gap: 1rem;
+			align-items: baseline;
+			padding: 0.7rem 0;
+
+			& + & {
+				border-top: 1px dotted var(--color-border);
+			}
+		}
+
+		&__key {
+			padding-top: 0.15rem;
+		}
+
+		&__val {
+			color: var(--color-text-title);
+			font-weight: 500;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: 0.5rem;
+		}
+
+		&__note {
+			font-family: var(--font-mono);
+			font-size: 0.7rem;
+			color: var(--color-text-muted);
+			padding: 0.12rem 0.45rem;
+			border: 1px solid var(--color-border);
+			border-radius: 99px;
+			font-weight: 400;
+		}
+	}
+</style>

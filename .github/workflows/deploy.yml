@@ -1,0 +1,42 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm build
+
+      # The deploy key is restricted server-side (rrsync -wo) to writing into
+      # /home/enkada/web/enkada.dev/public_html — the remote "/" below is that
+      # directory, and the key can do nothing else.
+      - name: Deploy over rsync
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H 185.185.70.175 >> ~/.ssh/known_hosts
+          rsync -az --delete --exclude='__old_stuff/' \
+            -e "ssh -i ~/.ssh/deploy_key" \
+            dist/ enkada@185.185.70.175:/

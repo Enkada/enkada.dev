@@ -1,0 +1,20 @@
+# Apache config for the static Astro build behind Hestia's nginx proxy.
+#
+# Division of labour: nginx serves files with known extensions (css, js,
+# images, fonts, json, …) directly from public_html with `expires max` —
+# perfect for the content-hashed /_astro/ assets. Extensionless page URLs
+# (/, /fumo/, /music/, /uses/) and misses fall through to Apache, where
+# these rules apply.
+
+Options -Indexes
+AddDefaultCharset utf-8
+
+# Real 404s again — the SPA days of rewriting everything to index.html are over
+ErrorDocument 404 /404.html
+
+<IfModule mod_headers.c>
+	# Pages must revalidate so a fresh deploy shows up immediately
+	<FilesMatch "\.html$">
+		Header set Cache-Control "no-cache"
+	</FilesMatch>
+</IfModule>

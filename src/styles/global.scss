@@ -1,0 +1,257 @@
+/* ===========================================================================
+   Enkada — design tokens & global foundation
+   Terminal-editorial: near-black with a faint teal cast, mint accent,
+   distinctive display/mono type pairing, fluid proportional scaling.
+   =========================================================================== */
+
+:root {
+	color-scheme: dark;
+
+	--font-display: 'Archivo Variable', 'Hanken Grotesk Variable', sans-serif;
+	--font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
+	--font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+	/* Mint accent + cool-tinted neutrals so the palette agrees with Sara's render */
+	--color-accent: hsl(158 56% 58%);
+	--color-accent-soft: hsl(158 48% 48%);
+	--color-accent-glow: hsl(158 60% 50% / 0.18);
+
+	--color-text: hsl(160 7% 80%);
+	--color-text-title: hsl(150 12% 97%);
+	--color-text-muted: hsl(165 6% 46%);
+	--color-text-faint: hsl(165 6% 32%);
+
+	--color-bg: hsl(168 14% 5%);
+	--color-bg-deep: hsl(170 16% 4%);
+	--color-surface: hsl(168 12% 8.5%);
+	--color-surface-hover: hsl(166 12% 11%);
+
+	--color-border: hsl(168 10% 16%);
+	--color-border-strong: hsl(166 9% 24%);
+
+	/* Hairline tracked label */
+	--label: 0.7rem / 1 var(--font-mono);
+
+	--radius: 0.85rem;
+	--radius-sm: 0.5rem;
+
+	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+	--page-pad: clamp(1.5rem, 4.5vw, 4.25rem);
+}
+
+/* Proportional scaling. The home page is a single-screen hero, so the binding
+   constraint is *height*, not width — a maximized 2K window loses ~100px to
+   browser chrome. Scaling the root font with viewport height keeps the hero
+   fitting on one screen and renders the same view across FullHD and 2K (both
+   16:9), just larger. Everything internal is rem-based, so it scales with it. */
+html {
+	font-size: clamp(13px, 1.82vh, 28px);
+	-webkit-text-size-adjust: 100%;
+}
+
+/* Narrow / portrait viewports stack and scroll — bind to width there instead */
+@media (width < 1100px) {
+	html {
+		font-size: clamp(14px, 3.6vw, 19px);
+	}
+}
+
+* {
+	margin: 0;
+	padding: 0;
+	box-sizing: border-box;
+}
+
+*::selection {
+	background: var(--color-accent);
+	color: var(--color-bg-deep);
+}
+
+body {
+	position: relative;
+	isolation: isolate;
+	font-family: var(--font-sans);
+	font-weight: 400;
+	color: var(--color-text);
+	background-color: var(--color-bg-deep);
+	line-height: 1.6;
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+	min-height: 100dvh;
+	overflow-x: hidden;
+}
+
+/* Ambient atmosphere: a soft mint glow bleeding from the top-left, a deep
+   vignette, and a fine grain so the near-black never reads as flat. */
+.backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	background:
+		radial-gradient(120% 90% at -5% -10%, var(--color-accent-glow), transparent 55%),
+		radial-gradient(100% 100% at 100% 0%, hsl(168 30% 10% / 0.6), transparent 60%),
+		var(--color-bg-deep);
+
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		opacity: 0.5;
+		mix-blend-mode: overlay;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+	}
+}
+
+img {
+	max-width: 100%;
+	display: block;
+}
+
+a {
+	color: inherit;
+	text-decoration: none;
+}
+
+button {
+	font: inherit;
+	color: inherit;
+	background: none;
+	border: none;
+	cursor: pointer;
+}
+
+h1,
+h2,
+h3,
+h4 {
+	font-family: var(--font-display);
+	font-weight: 700;
+	color: var(--color-text-title);
+	line-height: 1;
+	letter-spacing: -0.02em;
+}
+
+/* Custom scrollbar to match the theme */
+* {
+	scrollbar-width: thin;
+	scrollbar-color: var(--color-border-strong) transparent;
+}
+*::-webkit-scrollbar {
+	width: 10px;
+	height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+	background: var(--color-border-strong);
+	border-radius: 99px;
+	border: 3px solid var(--color-bg-deep);
+}
+
+/* ----- shared utilities -------------------------------------------------- */
+
+.label {
+	font: var(--label);
+	font-weight: 500;
+	text-transform: uppercase;
+	letter-spacing: 0.22em;
+	color: var(--color-text-muted);
+}
+
+.accent {
+	color: var(--color-accent);
+}
+
+/* Focus ring for keyboard users only */
+:focus-visible {
+	outline: 2px solid var(--color-accent);
+	outline-offset: 3px;
+	border-radius: 3px;
+}
+
+/* ----- Entrance animations ----------------------------------------------- */
+
+@keyframes rise {
+	from {
+		opacity: 0;
+		transform: translateY(1.1rem);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes figure-in {
+	from {
+		opacity: 0;
+		transform: translateX(5%) scale(1.015);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* Note: reveal animations use `backwards` fill (not `forwards`) so elements
+   rest at their own styles once done — a filled transform would otherwise
+   override later :hover lifts on cards, skills and icons. */
+
+/* ----- View Transitions -------------------------------------------------- */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 0.42s;
+	animation-timing-function: var(--ease-out);
+}
+
+::view-transition-old(root) {
+	animation-name: vt-fade-out;
+}
+::view-transition-new(root) {
+	animation-name: vt-fade-in;
+}
+
+@keyframes vt-fade-out {
+	to {
+		opacity: 0;
+		filter: blur(6px);
+		transform: scale(0.985);
+	}
+}
+
+@keyframes vt-fade-in {
+	from {
+		opacity: 0;
+		filter: blur(6px);
+		transform: scale(1.012);
+	}
+}
+
+/* The brand wordmark is shared across pages — let it persist/morph in place. */
+.vt-brand {
+	view-transition-name: brand;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
+	}
+}

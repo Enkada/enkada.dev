@@ -1,0 +1,68 @@
+---
+import { ClientRouter } from 'astro:transitions'
+import '@fontsource-variable/archivo'
+import '@fontsource-variable/hanken-grotesk'
+import '@fontsource-variable/jetbrains-mono'
+import archivoWoff2 from '@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2?url'
+import hankenWoff2 from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url'
+import '@/styles/global.scss'
+
+interface Props {
+	title: string
+	description?: string
+	/** Richer title for link previews; falls back to the document title. */
+	ogTitle?: string
+}
+
+const {
+	title,
+	description = 'Enkada — software engineer in Russia. PL/SQL & PostgreSQL by day, local LLMs and TypeScript by night.',
+	ogTitle = title,
+} = Astro.props
+
+const canonical = new URL(Astro.url.pathname, Astro.site)
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<link rel="icon" type="image/png" href="/icon.png" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="generator" content={Astro.generator} />
+		<meta name="color-scheme" content="dark" />
+		<meta name="theme-color" content="#0a0f0d" />
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonical} />
+		<link rel="sitemap" href="/sitemap-index.xml" />
+
+		<!-- Open Graph / link previews (Telegram, Discord, Facebook, etc.) -->
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Enkada" />
+		<meta property="og:url" content={canonical} />
+		<meta property="og:title" content={ogTitle} />
+		<meta property="og:description" content={description} />
+		<meta property="og:image" content="https://enkada.dev/og.png" />
+		<meta property="og:image:type" content="image/png" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="Enkada — software engineer" />
+
+		<!-- Twitter / X -->
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={ogTitle} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content="https://enkada.dev/og.png" />
+
+		<!-- Self-hosted fonts (fontsource); preload the two that paint first -->
+		<link rel="preload" as="font" type="font/woff2" href={archivoWoff2} crossorigin />
+		<link rel="preload" as="font" type="font/woff2" href={hankenWoff2} crossorigin />
+
+		<title>{title}</title>
+		<ClientRouter />
+	</head>
+	<body>
+		<div class="backdrop" aria-hidden="true"></div>
+		<slot />
+	</body>
+</html>

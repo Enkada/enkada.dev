@@ -1,0 +1,22 @@
+# build output
+dist/
+
+# og.png candidates (the chosen one lives in public/og.png)
+og-candidates/
+
+# generated types
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+pnpm-debug.log*
+
+# environment variables
+.env
+.env.production
+
+# macOS-specific files
+.DS_Store

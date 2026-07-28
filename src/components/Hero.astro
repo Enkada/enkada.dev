@@ -1,0 +1,53 @@
+---
+import SocialLinks from './SocialLinks.astro'
+---
+
+<header class="hero">
+	<h1 class="hero__name vt-brand">Enkada</h1>
+	<p class="hero__meta label">
+		<span>Software Engineer</span>
+		<span class="hero__dot">·</span>
+		<span>23</span>
+		<span class="hero__dot">·</span>
+		<span>Russia</span>
+	</p>
+	<SocialLinks class="hero__socials" />
+</header>
+
+<style lang="scss" is:global>
+	.hero {
+		grid-area: header;
+		display: flex;
+		flex-direction: column;
+		gap: 1.4rem;
+
+		&__name {
+			font-size: clamp(3rem, 11vw, 9rem);
+			font-weight: 800;
+			line-height: 0.82;
+			letter-spacing: -0.04em;
+			color: var(--color-accent);
+			/* faint glow so the wordmark feels lit */
+			text-shadow: 0 0 60px var(--color-accent-glow);
+			width: fit-content;
+		}
+
+		&__meta {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.6em;
+			font-size: 0.8rem;
+			letter-spacing: 0.26em;
+			padding-left: 0.25rem;
+		}
+
+		&__dot {
+			color: var(--color-accent-soft);
+		}
+
+		&__socials {
+			margin-top: 0.6rem;
+		}
+	}
+</style>

@@ -1,0 +1,249 @@
+---
+import { Image } from 'astro:assets'
+import fumoImg from '@/assets/pages/fumo.png'
+import musicImg from '@/assets/pages/music.png'
+import usesImg from '@/assets/pages/uses.png'
+import songs from '@/data/songs.json'
+
+interface Page {
+	name: string
+	href: string
+	description: string
+	meta?: string
+	image: ImageMetadata
+	hue: number
+	wide?: boolean
+}
+
+const pages: Page[] = [
+	{
+		name: 'Fumo',
+		href: '/fumo',
+		description: 'Plushies I own — and ones I still want',
+		image: fumoImg,
+		hue: 202,
+	},
+	{
+		name: 'Music',
+		href: '/music',
+		description: 'My VK library, backed up',
+		meta: `${songs.length.toLocaleString('en-US')} tracks`,
+		image: musicImg,
+		hue: 320,
+	},
+	{
+		name: 'Uses',
+		href: '/uses',
+		description: 'My hardware and the software I run on it',
+		image: usesImg,
+		hue: 210,
+		wide: true,
+	},
+]
+---
+
+<section class="stuff" aria-labelledby="stuff-title">
+	<h2 id="stuff-title" class="label">Stuff</h2>
+	<ul class="stuff__grid">
+		{
+			pages.map((page) => (
+				<li class="card" style={`--hue: ${page.hue}`}>
+					<a href={page.href} class="card__link">
+						<div class="card__media">
+							<Image
+								class:list={['card__image', { 'card__image--wide': page.wide }]}
+								src={page.image}
+								format="webp"
+								alt={page.name}
+								loading="lazy"
+							/>
+						</div>
+						<div class="card__body">
+							<h3 class="card__name">{page.name}</h3>
+							{/* Whitespace matters: the dot separator needs a space on both sides */}
+							<p class="card__desc"><span class="card__desc-text">{page.description}</span>{page.meta && <> <span class="card__sep" aria-hidden="true">·</span> <span class="card__meta">{page.meta}</span></>}</p>
+						</div>
+						<span class="card__arrow" aria-hidden="true">→</span>
+					</a>
+				</li>
+			))
+		}
+	</ul>
+</section>
+
+<script>
+	let observer: ResizeObserver | null = null
+
+	/** Show the "·" separator only when the whole description sits on a single line. */
+	function updateSeparators(grid: HTMLElement) {
+		grid.querySelectorAll<HTMLElement>('.card').forEach((card) => {
+			const sep = card.querySelector<HTMLElement>('.card__sep')
+			const text = card.querySelector<HTMLElement>('.card__desc-text')
+			const meta = card.querySelector<HTMLElement>('.card__meta')
+			if (!sep || !text || !meta) return
+			// Measure with the dot in layout (reset), then decide — keeps it deterministic.
+			sep.style.display = ''
+			const lines = text.getClientRects()
+			const oneLine =
+				lines.length === 1 && meta.getBoundingClientRect().top <= lines[0]!.top + 2
+			sep.style.display = oneLine ? '' : 'none'
+		})
+	}
+
+	document.addEventListener('astro:page-load', () => {
+		observer?.disconnect()
+		observer = null
+
+		const grid = document.querySelector<HTMLElement>('.stuff__grid')
+		if (!grid) return
+
+		updateSeparators(grid)
+		observer = new ResizeObserver(() => updateSeparators(grid))
+		observer.observe(grid)
+		// Fonts may swap in after first paint and change where the text wraps
+		document.fonts?.ready.then(() => updateSeparators(grid))
+	})
+</script>
+
+<style lang="scss" is:global>
+	.stuff {
+		grid-area: pages;
+		display: flex;
+		flex-direction: column;
+		gap: 1.4rem;
+
+		&__grid {
+			list-style: none;
+			display: grid;
+			grid-template-columns: repeat(2, 1fr);
+			gap: 1.1rem;
+			container-type: inline-size;
+		}
+	}
+
+	@media (width < 640px) {
+		.stuff__grid {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	.card {
+		--hue: 200;
+		position: relative;
+		border-radius: var(--radius);
+		background:
+			radial-gradient(140% 120% at 100% 0%, hsl(var(--hue) 45% 22% / 0.55), transparent 60%),
+			var(--color-surface);
+		border: 1px solid var(--color-border);
+		overflow: hidden;
+		transition:
+			transform 0.4s var(--ease-out),
+			border-color 0.3s,
+			box-shadow 0.4s var(--ease-out);
+
+		&__link {
+			display: flex;
+			flex-direction: column;
+			justify-content: flex-end;
+			min-height: 9.5rem;
+			height: 100%;
+			padding: 1.25rem;
+		}
+
+		&__media {
+			position: absolute;
+			inset: 0;
+			pointer-events: none;
+		}
+
+		&__image {
+			position: absolute;
+			top: -18%;
+			right: -10%;
+			width: 58%;
+			height: auto;
+			filter: drop-shadow(0 12px 30px hsl(var(--hue) 60% 10% / 0.7));
+			mask-image: radial-gradient(120% 120% at 75% 20%, #000 45%, transparent 78%);
+			transition:
+				transform 0.5s var(--ease-out),
+				filter 0.4s;
+
+			/* Wide landscape artwork (Uses) fills its frame edge-to-edge, so it needs
+			   a larger footprint and a horizontal fade instead of the square mask. */
+			&--wide {
+				width: 82%;
+				top: auto;
+				bottom: -6%;
+				right: -12%;
+				mask-image: linear-gradient(255deg, #000 55%, transparent 92%);
+			}
+		}
+
+		&__body {
+			position: relative;
+			display: flex;
+			flex-direction: column;
+			gap: 0.35rem;
+			max-width: 72%;
+		}
+
+		&__name {
+			font-size: 1.7rem;
+			font-weight: 700;
+		}
+
+		&__desc {
+			font-size: 0.9rem;
+			line-height: 1.45;
+			color: var(--color-text-muted);
+		}
+
+		&__sep {
+			color: var(--color-text-faint);
+		}
+
+		&__meta {
+			white-space: nowrap;
+		}
+
+		&__arrow {
+			position: absolute;
+			bottom: 1.25rem;
+			right: 1.25rem;
+			font-size: 1.1rem;
+			color: hsl(var(--hue) 50% 65%);
+			opacity: 0;
+			transform: translateX(-6px);
+			transition:
+				opacity 0.3s,
+				transform 0.3s var(--ease-out);
+		}
+
+		&:hover {
+			transform: translateY(-4px);
+			border-color: hsl(var(--hue) 45% 40%);
+			box-shadow: 0 18px 40px -22px hsl(var(--hue) 60% 30% / 0.8);
+
+			.card__image {
+				transform: scale(1.06) rotate(-2deg);
+				filter: drop-shadow(0 16px 36px hsl(var(--hue) 60% 12% / 0.85));
+			}
+
+			.card__image--wide {
+				transform: scale(1.05);
+			}
+
+			.card__arrow {
+				opacity: 1;
+				transform: translateX(0);
+			}
+		}
+
+		/* Single-column cards when the grid itself gets narrow */
+		@container (width < 26rem) {
+			&__link {
+				min-height: 8rem;
+			}
+		}
+	}
+</style>

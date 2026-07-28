@@ -1,0 +1,509 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageShell from '@/components/PageShell.astro'
+import { BATCH, accentHue, coverUrl, fmtDuration, type Song } from '@/lib/songs'
+import songsData from '@/data/songs.json'
+// The full library ships as a hashed asset, fetched lazily by the client
+// script for search + infinite scroll. The first batch below is rendered
+// into the static HTML at build time, so the page is never empty.
+import songsUrl from '@/data/songs.json?url'
+
+const songs: Song[] = songsData
+const initial = songs.slice(0, BATCH)
+const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 3600)
+---
+
+<Base
+	title="Music · Enkada"
+	description={`My VK music library, backed up and searchable — ${songs.length.toLocaleString('en-US')} tracks, ~${totalHours.toLocaleString('en-US')} hours.`}
+>
+	<PageShell title="Music" subtitle="VK library · backed up">
+		<div class="music-stats" slot="aux">
+			<span class="music-stats__num">{songs.length.toLocaleString('en-US')}</span>
+			<span class="music-stats__unit label">tracks</span>
+			<span class="music-stats__sep" aria-hidden="true">/</span>
+			<span class="music-stats__num">{totalHours.toLocaleString('en-US')}</span>
+			<span class="music-stats__unit label">hours</span>
+		</div>
+
+		<div class="music" data-songs-url={songsUrl}>
+			<div class="music__bar">
+				<span class="music__search-icon" aria-hidden="true">⌕</span>
+				<input
+					class="music__search"
+					type="search"
+					placeholder="Search title or artist…"
+					aria-label="Search music"
+				/>
+				<span class="music__results label" hidden></span>
+			</div>
+
+			<p class="music__state music__state--error" hidden>Couldn't load the library.</p>
+			<p class="music__state music__state--empty" hidden>No tracks match.</p>
+
+			<ol class="music__list">
+				{
+					initial.map((song, i) => (
+						<li class="track">
+							<span class="track__num">{String(i + 1).padStart(2, '0')}</span>
+							<div class="track__cover" style={`--hue: ${accentHue(song.id)}`}>
+								{coverUrl(song) ? (
+									<img src={coverUrl(song)} alt="" loading="lazy" decoding="async" />
+								) : (
+									<span class="track__cover-fallback">{song.title.charAt(0)}</span>
+								)}
+							</div>
+							<div class="track__meta">
+								<span class="track__title">{song.title}</span>
+								{song.subtitle && <span class="track__subtitle">{song.subtitle}</span>}
+							</div>
+							<span class="track__artist">{song.performer_title}</span>
+							<span class="track__time">{fmtDuration(song.duration)}</span>
+						</li>
+					))
+				}
+			</ol>
+
+			<div class="music__sentinel" aria-hidden="true">
+				<span class="music__loading-more label">Loading more…</span>
+			</div>
+		</div>
+
+		<button class="to-top" type="button" aria-label="Back to top" title="Back to top">
+			<span class="to-top__arrow" aria-hidden="true">↑</span>
+		</button>
+	</PageShell>
+</Base>
+
+<script>
+	import { BATCH, accentHue, coverUrl, fmtDuration, type Song } from '@/lib/songs'
+
+	// Fetched once per session; survives soft navigations away and back.
+	let songsCache: Song[] | null = null
+
+	let cleanup: (() => void) | null = null
+
+	document.addEventListener('astro:page-load', () => {
+		cleanup?.()
+		cleanup = null
+
+		const root = document.querySelector<HTMLElement>('.music')
+		if (!root) return
+		cleanup = initMusic(root)
+	})
+
+	function initMusic(root: HTMLElement): () => void {
+		const list = root.querySelector<HTMLOListElement>('.music__list')!
+		const search = root.querySelector<HTMLInputElement>('.music__search')!
+		const results = root.querySelector<HTMLElement>('.music__results')!
+		const errorState = root.querySelector<HTMLElement>('.music__state--error')!
+		const emptyState = root.querySelector<HTMLElement>('.music__state--empty')!
+		const sentinel = root.querySelector<HTMLElement>('.music__sentinel')!
+		const loadingMore = root.querySelector<HTMLElement>('.music__loading-more')!
+		const toTop = document.querySelector<HTMLButtonElement>('.to-top')!
+
+		let filtered: Song[] = []
+		let shown = BATCH
+		// The first BATCH tracks are already in the static HTML; the client
+		// takes the list over only once it has data (append, search, reset).
+		let loaded = false
+
+		function renderTrack(song: Song, index: number): HTMLLIElement {
+			const li = document.createElement('li')
+			li.className = 'track'
+
+			const num = document.createElement('span')
+			num.className = 'track__num'
+			num.textContent = String(index + 1).padStart(2, '0')
+
+			const cover = document.createElement('div')
+			cover.className = 'track__cover'
+			cover.style.setProperty('--hue', String(accentHue(song.id)))
+			const url = coverUrl(song)
+			if (url) {
+				const img = document.createElement('img')
+				img.src = url
+				img.alt = ''
+				img.loading = 'lazy'
+				img.decoding = 'async'
+				cover.append(img)
+			} else {
+				const fallback = document.createElement('span')
+				fallback.className = 'track__cover-fallback'
+				fallback.textContent = song.title.charAt(0)
+				cover.append(fallback)
+			}
+
+			const meta = document.createElement('div')
+			meta.className = 'track__meta'
+			const title = document.createElement('span')
+			title.className = 'track__title'
+			title.textContent = song.title
+			meta.append(title)
+			if (song.subtitle) {
+				const subtitle = document.createElement('span')
+				subtitle.className = 'track__subtitle'
+				subtitle.textContent = song.subtitle
+				meta.append(subtitle)
+			}
+
+			const artist = document.createElement('span')
+			artist.className = 'track__artist'
+			artist.textContent = song.performer_title
+
+			const time = document.createElement('span')
+			time.className = 'track__time'
+			time.textContent = fmtDuration(song.duration)
+
+			li.append(num, cover, meta, artist, time)
+			return li
+		}
+
+		function applyFilter() {
+			if (!songsCache) return
+			const q = search.value.trim().toLowerCase()
+			filtered = q
+				? songsCache.filter(
+						(s) =>
+							s.title.toLowerCase().includes(q) ||
+							s.performer_title.toLowerCase().includes(q),
+					)
+				: songsCache
+
+			results.hidden = !q
+			results.textContent = q ? `${filtered.length.toLocaleString('en-US')} found` : ''
+			emptyState.hidden = filtered.length > 0
+		}
+
+		/** Full re-render of the visible window (query changed or reset). */
+		function renderList() {
+			list.replaceChildren(...filtered.slice(0, shown).map(renderTrack))
+			loadingMore.hidden = shown >= filtered.length
+		}
+
+		/** Append the next batch without touching already-rendered rows. */
+		function appendBatch() {
+			const from = list.children.length
+			shown = from + BATCH
+			list.append(...filtered.slice(from, shown).map((song, i) => renderTrack(song, from + i)))
+			loadingMore.hidden = shown >= filtered.length
+		}
+
+		async function load() {
+			if (songsCache) return
+			try {
+				const res = await fetch(root.dataset.songsUrl!)
+				if (!res.ok) throw new Error(String(res.status))
+				songsCache = (await res.json()) as Song[]
+			} catch {
+				errorState.hidden = false
+			}
+		}
+
+		const ready = load().then(() => {
+			if (!songsCache) return
+			loaded = true
+			applyFilter()
+			// A query typed while the JSON was still downloading applies now;
+			// otherwise the SSR'd first batch stays as-is.
+			if (search.value.trim()) {
+				shown = BATCH
+				renderList()
+			} else {
+				loadingMore.hidden = shown >= filtered.length
+			}
+		})
+
+		const controller = new AbortController()
+		const { signal } = controller
+
+		search.addEventListener(
+			'input',
+			() => {
+				if (!loaded) return // applied by `ready` once the JSON arrives
+				applyFilter()
+				shown = BATCH
+				renderList()
+			},
+			{ signal },
+		)
+
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (!entries[0]?.isIntersecting) return
+				void ready.then(() => {
+					if (loaded && list.children.length < filtered.length) appendBatch()
+				})
+			},
+			{ rootMargin: '600px 0px' },
+		)
+		observer.observe(sentinel)
+
+		window.addEventListener(
+			'scroll',
+			() => toTop.classList.toggle('to-top--visible', window.scrollY > 700),
+			{ passive: true, signal },
+		)
+
+		toTop.addEventListener(
+			'click',
+			() => window.scrollTo({ top: 0, behavior: 'smooth' }),
+			{ signal },
+		)
+
+		return () => {
+			controller.abort()
+			observer.disconnect()
+		}
+	}
+</script>
+
+<style lang="scss" is:global>
+	.music-stats {
+		display: flex;
+		align-items: baseline;
+		gap: 0.45rem;
+		font-family: var(--font-mono);
+
+		&__num {
+			font-size: 1.05rem;
+			color: var(--color-text-title);
+			font-weight: 600;
+		}
+		&__unit {
+			font-size: 0.65rem;
+		}
+		&__sep {
+			color: var(--color-border-strong);
+			margin-inline: 0.25rem;
+		}
+	}
+
+	.music {
+		display: flex;
+		flex-direction: column;
+		gap: 1.5rem;
+
+		&__bar {
+			position: sticky;
+			top: 0.75rem;
+			z-index: 2;
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
+			padding: 0.4rem 0.4rem 0.4rem 1rem;
+			background: color-mix(in srgb, var(--color-surface) 80%, transparent);
+			backdrop-filter: blur(12px);
+			border: 1px solid var(--color-border);
+			border-radius: 99px;
+		}
+
+		&__search-icon {
+			font-size: 1.2rem;
+			color: var(--color-text-muted);
+		}
+
+		&__search {
+			flex: 1;
+			background: none;
+			border: none;
+			color: var(--color-text-title);
+			font-size: 0.95rem;
+			padding: 0.5rem 0;
+
+			&::placeholder {
+				color: var(--color-text-faint);
+			}
+			&:focus {
+				outline: none;
+			}
+			&::-webkit-search-cancel-button {
+				filter: invert(0.5);
+			}
+		}
+
+		&__results {
+			padding-right: 0.75rem;
+			white-space: nowrap;
+		}
+
+		&__state {
+			padding: 3rem 0;
+			text-align: center;
+			color: var(--color-text-muted);
+
+			&--error {
+				color: hsl(0 60% 65%);
+			}
+		}
+
+		&__list {
+			list-style: none;
+			display: flex;
+			flex-direction: column;
+		}
+
+		&__sentinel {
+			display: grid;
+			place-items: center;
+			min-height: 2.5rem;
+		}
+	}
+
+	.track {
+		display: grid;
+		grid-template-columns: 2.5rem auto minmax(0, 1fr) auto auto;
+		align-items: center;
+		gap: 1rem;
+		padding: 0.55rem 0.85rem;
+		border-radius: var(--radius-sm);
+		border: 1px solid transparent;
+		transition:
+			background 0.18s,
+			border-color 0.18s;
+
+		&:hover {
+			background: var(--color-surface);
+			border-color: var(--color-border);
+
+			.track__num {
+				color: var(--color-accent);
+			}
+		}
+
+		&__num {
+			font-family: var(--font-mono);
+			font-size: 0.8rem;
+			color: var(--color-text-faint);
+			text-align: right;
+			transition: color 0.18s;
+		}
+
+		&__cover {
+			--hue: 200;
+			width: 2.75rem;
+			height: 2.75rem;
+			border-radius: 0.4rem;
+			overflow: hidden;
+			flex-shrink: 0;
+			background: linear-gradient(135deg, hsl(var(--hue) 40% 30%), hsl(var(--hue) 50% 18%));
+			display: grid;
+			place-items: center;
+
+			img {
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
+			}
+		}
+
+		&__cover-fallback {
+			font-family: var(--font-display);
+			font-weight: 700;
+			font-size: 1.1rem;
+			color: hsl(0 0% 100% / 0.85);
+		}
+
+		&__meta {
+			min-width: 0;
+			display: flex;
+			flex-direction: column;
+			gap: 0.1rem;
+		}
+
+		&__title {
+			color: var(--color-text-title);
+			font-weight: 500;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		&__subtitle {
+			font-size: 0.75rem;
+			color: var(--color-text-faint);
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		&__artist {
+			color: var(--color-text-muted);
+			font-size: 0.85rem;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			text-align: right;
+			max-width: 14rem;
+		}
+
+		&__time {
+			font-family: var(--font-mono);
+			font-size: 0.8rem;
+			color: var(--color-text-muted);
+			font-variant-numeric: tabular-nums;
+		}
+	}
+
+	@media (width < 640px) {
+		.track {
+			grid-template-columns: 1.75rem auto minmax(0, 1fr) auto;
+			gap: 0.75rem;
+
+			&__artist {
+				display: none;
+			}
+		}
+	}
+
+	/* Back-to-top */
+	.to-top {
+		position: fixed;
+		right: clamp(1.25rem, 3vw, 2.5rem);
+		bottom: clamp(1.25rem, 3vw, 2.5rem);
+		z-index: 10;
+		display: grid;
+		place-items: center;
+		width: 3rem;
+		height: 3rem;
+		border-radius: 50%;
+		color: var(--color-accent);
+		background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+		backdrop-filter: blur(12px);
+		border: 1px solid var(--color-border-strong);
+		box-shadow: 0 10px 30px -12px hsl(0 0% 0% / 0.7);
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(12px) scale(0.9);
+		transition:
+			transform 0.25s var(--ease-out),
+			opacity 0.25s var(--ease-out),
+			visibility 0.25s,
+			border-color 0.25s,
+			background 0.25s,
+			box-shadow 0.25s;
+
+		&--visible {
+			opacity: 1;
+			visibility: visible;
+			transform: none;
+		}
+
+		&__arrow {
+			font-size: 1.25rem;
+			line-height: 1;
+			transition: transform 0.25s var(--ease-out);
+		}
+
+		&:hover {
+			transform: translateY(-3px);
+			border-color: var(--color-accent-soft);
+			background: var(--color-surface-hover);
+			box-shadow: 0 14px 34px -14px var(--color-accent-glow);
+
+			.to-top__arrow {
+				transform: translateY(-2px);
+			}
+		}
+	}
+</style>

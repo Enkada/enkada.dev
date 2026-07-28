@@ -1,0 +1,112 @@
+---
+import SocialLinks from './SocialLinks.astro'
+
+interface Props {
+	title: string
+	subtitle?: string
+}
+
+const { title, subtitle } = Astro.props
+---
+
+<header class="page-header">
+	<div class="page-header__bar">
+		<a href="/" class="page-header__brand vt-brand">
+			<span class="page-header__back" aria-hidden="true">←</span>
+			<span class="page-header__brand-name">Enkada</span>
+		</a>
+		<SocialLinks class="page-header__socials" />
+	</div>
+
+	<div class="page-header__head">
+		<div class="page-header__heading">
+			<h1 class="page-header__title">{title}</h1>
+			{subtitle && <p class="page-header__subtitle label">{subtitle}</p>}
+		</div>
+		<div class="page-header__aux">
+			<slot name="aux" />
+		</div>
+	</div>
+</header>
+
+<style lang="scss" is:global>
+	.page-header {
+		display: flex;
+		flex-direction: column;
+		gap: clamp(1.75rem, 4vh, 3rem);
+
+		&__bar {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 1rem;
+			flex-wrap: wrap;
+		}
+
+		&__brand {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.55rem;
+			font-family: var(--font-display);
+			font-weight: 700;
+			font-size: 1.35rem;
+			color: var(--color-accent);
+			width: fit-content;
+			transition: gap 0.25s var(--ease-out);
+
+			&:hover {
+				gap: 0.8rem;
+				.page-header__back {
+					transform: translateX(-2px);
+					opacity: 1;
+				}
+			}
+		}
+
+		&__back {
+			font-family: var(--font-mono);
+			font-size: 1rem;
+			color: var(--color-text-muted);
+			opacity: 0.7;
+			transition:
+				transform 0.25s var(--ease-out),
+				opacity 0.25s;
+		}
+
+		&__head {
+			display: flex;
+			align-items: flex-end;
+			justify-content: space-between;
+			gap: 2rem;
+			flex-wrap: wrap;
+			padding-bottom: 1.5rem;
+			border-bottom: 1px solid var(--color-border);
+		}
+
+		&__heading {
+			display: flex;
+			flex-direction: column;
+			gap: 0.9rem;
+		}
+
+		&__title {
+			font-size: clamp(2.75rem, 7vw, 5rem);
+			font-weight: 800;
+			letter-spacing: -0.035em;
+			line-height: 0.9;
+			color: var(--color-text-title);
+		}
+
+		&__subtitle {
+			font-size: 0.78rem;
+			letter-spacing: 0.24em;
+		}
+
+		&__aux {
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
+			flex-wrap: wrap;
+		}
+	}
+</style>
