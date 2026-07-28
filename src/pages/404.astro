@@ -1,6 +1,7 @@
 ---
 import Base from '@/layouts/Base.astro'
 import Aside from '@/components/Aside.astro'
+import BrandLink from '@/components/BrandLink.astro'
 ---
 
 <Base title="404 · Enkada" description="Page not found.">
@@ -8,10 +9,7 @@ import Aside from '@/components/Aside.astro'
 		<Aside variant="ambient" />
 
 		<header class="notfound__bar">
-			<a href="/" class="notfound__brand vt-brand">
-				<span class="notfound__back" aria-hidden="true">←</span>
-				<span>Enkada</span>
-			</a>
+			<BrandLink />
 		</header>
 
 		<main class="notfound__main">
@@ -28,7 +26,7 @@ import Aside from '@/components/Aside.astro'
 
 	{/* Echo the path that actually missed — the one dynamic thing on the page */}
 	<script is:inline data-astro-rerun>
-		var pathEl = document.querySelector('[data-notfound-path]')
+		const pathEl = document.querySelector('[data-notfound-path]')
 		if (pathEl) pathEl.textContent = location.pathname
 	</script>
 </Base>
@@ -40,45 +38,14 @@ import Aside from '@/components/Aside.astro'
 		min-height: 100dvh;
 		padding: var(--page-pad);
 
-		/* Placeholder art: the ambient Sara, dialed up from her usual 0.14 —
-		   swap in a dedicated 404 render of her later */
+		/* The ambient Sara, dialed up from her usual 0.14 so she reads as this
+		   page's figure rather than a faint backdrop */
 		.aside--ambient {
 			opacity: 0.28;
 		}
 
 		&__bar {
 			animation: rise 0.7s var(--ease-out) backwards;
-		}
-
-		&__brand {
-			display: inline-flex;
-			align-items: center;
-			gap: 0.55rem;
-			font-family: var(--font-display);
-			font-weight: 700;
-			font-size: 1.35rem;
-			color: var(--color-accent);
-			width: fit-content;
-			transition: gap 0.25s var(--ease-out);
-
-			&:hover {
-				gap: 0.8rem;
-
-				.notfound__back {
-					transform: translateX(-2px);
-					opacity: 1;
-				}
-			}
-		}
-
-		&__back {
-			font-family: var(--font-mono);
-			font-size: 1rem;
-			color: var(--color-text-muted);
-			opacity: 0.7;
-			transition:
-				transform 0.25s var(--ease-out),
-				opacity 0.25s;
 		}
 
 		&__main {

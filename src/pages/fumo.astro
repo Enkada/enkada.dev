@@ -108,8 +108,7 @@ const filters = [
 					return
 				}
 				// Name each card for the duration of the transition so the grid
-				// morphs FLIP-style (survivors glide, entries/exits fade) — the
-				// vanilla replacement for Vue's <TransitionGroup>.
+				// morphs FLIP-style: survivors glide, entries/exits fade.
 				for (const card of cards) card.style.viewTransitionName = `fumo-${card.dataset.id}`
 				const transition = document.startViewTransition(() => apply(filter))
 				transition.finished.finally(() => {
@@ -184,9 +183,9 @@ const filters = [
 			border-color 0.3s,
 			box-shadow 0.4s var(--ease-out);
 
-		/* Entrance pop, staggered — formerly <TransitionGroup appear> */
+		/* Staggered entrance pop */
 		animation: fumo-pop-in 0.35s var(--ease-out) backwards;
-		@for $i from 1 through 16 {
+		@for $i from 1 through 24 {
 			&:nth-child(#{$i}) {
 				animation-delay: $i * 0.03s;
 			}

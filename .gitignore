@@ -1,9 +1,6 @@
 # build output
 dist/
 
-# og.png candidates (the chosen one lives in public/og.png)
-og-candidates/
-
 # generated types
 .astro/
 

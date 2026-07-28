@@ -9,7 +9,6 @@
 Options -Indexes
 AddDefaultCharset utf-8
 
-# Real 404s again — the SPA days of rewriting everything to index.html are over
 ErrorDocument 404 /404.html
 
 <IfModule mod_headers.c>

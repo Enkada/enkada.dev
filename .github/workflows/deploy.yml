@@ -37,6 +37,8 @@ jobs:
           echo "$DEPLOY_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H 185.185.70.175 >> ~/.ssh/known_hosts
+          # __old_stuff/ is a legacy directory that exists only on the server —
+          # keep --delete away from it
           rsync -az --delete --exclude='__old_stuff/' \
             -e "ssh -i ~/.ssh/deploy_key" \
             dist/ enkada@185.185.70.175:/

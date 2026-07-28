@@ -8,8 +8,7 @@ export default defineConfig({
 			filter: (page) => !page.includes('/404'),
 		}),
 	],
-	// Bind to IPv4 loopback explicitly — `localhost` resolves to ::1 here,
-	// which the VPN blocks.
+	// Serve dev/preview on the IPv4 loopback — plain `localhost` can resolve to ::1
 	server: {
 		host: '127.0.0.1',
 	},

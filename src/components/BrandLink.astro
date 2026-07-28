@@ -1,0 +1,48 @@
+---
+/** The ← Enkada wordmark link used by every sub-page header. Carries
+    `vt-brand` so it morphs into the home hero wordmark on navigation. */
+
+interface Props {
+	class?: string
+}
+
+const { class: className } = Astro.props
+---
+
+<a href="/" class:list={['brand', 'vt-brand', className]}>
+	<span class="brand__back" aria-hidden="true">←</span>
+	<span>Enkada</span>
+</a>
+
+<style lang="scss" is:global>
+	.brand {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.55rem;
+		font-family: var(--font-display);
+		font-weight: 700;
+		font-size: 1.35rem;
+		color: var(--color-accent);
+		width: fit-content;
+		transition: gap 0.25s var(--ease-out);
+
+		&:hover {
+			gap: 0.8rem;
+
+			.brand__back {
+				transform: translateX(-2px);
+				opacity: 1;
+			}
+		}
+
+		&__back {
+			font-family: var(--font-mono);
+			font-size: 1rem;
+			color: var(--color-text-muted);
+			opacity: 0.7;
+			transition:
+				transform 0.25s var(--ease-out),
+				opacity 0.25s;
+		}
+	}
+</style>

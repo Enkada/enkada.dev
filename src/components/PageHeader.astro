@@ -1,4 +1,5 @@
 ---
+import BrandLink from './BrandLink.astro'
 import SocialLinks from './SocialLinks.astro'
 
 interface Props {
@@ -11,10 +12,7 @@ const { title, subtitle } = Astro.props
 
 <header class="page-header">
 	<div class="page-header__bar">
-		<a href="/" class="page-header__brand vt-brand">
-			<span class="page-header__back" aria-hidden="true">←</span>
-			<span class="page-header__brand-name">Enkada</span>
-		</a>
+		<BrandLink />
 		<SocialLinks class="page-header__socials" />
 	</div>
 
@@ -41,36 +39,6 @@ const { title, subtitle } = Astro.props
 			justify-content: space-between;
 			gap: 1rem;
 			flex-wrap: wrap;
-		}
-
-		&__brand {
-			display: inline-flex;
-			align-items: center;
-			gap: 0.55rem;
-			font-family: var(--font-display);
-			font-weight: 700;
-			font-size: 1.35rem;
-			color: var(--color-accent);
-			width: fit-content;
-			transition: gap 0.25s var(--ease-out);
-
-			&:hover {
-				gap: 0.8rem;
-				.page-header__back {
-					transform: translateX(-2px);
-					opacity: 1;
-				}
-			}
-		}
-
-		&__back {
-			font-family: var(--font-mono);
-			font-size: 1rem;
-			color: var(--color-text-muted);
-			opacity: 0.7;
-			transition:
-				transform 0.25s var(--ease-out),
-				opacity 0.25s;
 		}
 
 		&__head {

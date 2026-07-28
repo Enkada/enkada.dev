@@ -21,9 +21,8 @@ import Aside from '@/components/Aside.astro'
 	</div>
 
 	{/* Play the staggered load reveal only the first time Home is shown this
-	    session — the MPA equivalent of the old module-scoped `homeSeen` flag.
-	    Inline + rerun: executes before first paint on hard loads, and again
-	    after every soft navigation back to Home. */}
+	    session. Inline + rerun: executes before first paint on hard loads, and
+	    again after every soft navigation back to Home. */}
 	<script is:inline data-astro-rerun>
 		if (!sessionStorage.getItem('enkada:home-seen')) {
 			sessionStorage.setItem('enkada:home-seen', '1')
@@ -116,7 +115,7 @@ import Aside from '@/components/Aside.astro'
 		.skills > .label {
 			animation: rise 0.6s var(--ease-out) 0.38s backwards;
 		}
-		@for $i from 1 through 6 {
+		@for $i from 1 through 8 {
 			.skills__list .skill:nth-child(#{$i}) {
 				animation: rise 0.55s var(--ease-out) (0.42s + $i * 0.05s) backwards;
 			}
@@ -125,13 +124,13 @@ import Aside from '@/components/Aside.astro'
 		.stuff > .label {
 			animation: rise 0.6s var(--ease-out) 0.46s backwards;
 		}
-		@for $i from 1 through 3 {
+		@for $i from 1 through 4 {
 			.stuff__grid .card:nth-child(#{$i}) {
 				animation: rise 0.6s var(--ease-out) (0.54s + $i * 0.09s) backwards;
 			}
 		}
 
-		/* Sara panel — formerly Aside's `animate` prop, now keyed off the same class */
+		/* Sara panel */
 		.aside__signature {
 			/* fade to the resting 0.06 — a generic fade-in would land on opacity:1 */
 			animation: aside-signature-in 1.4s ease 0.35s both;
