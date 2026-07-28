@@ -11,9 +11,23 @@ AddDefaultCharset utf-8
 
 ErrorDocument 404 /404.html
 
+<IfModule mod_rewrite.c>
+	RewriteEngine On
+
+	# nginx terminates TLS and proxies to Apache over plain http, so the original
+	# scheme is only visible in X-Forwarded-Proto. Match it positively — if the
+	# header ever goes missing this rule does nothing instead of looping forever.
+	RewriteCond %{HTTP:X-Forwarded-Proto} =http
+	RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+</IfModule>
+
 <IfModule mod_headers.c>
 	# Pages must revalidate so a fresh deploy shows up immediately
 	<FilesMatch "\.html$">
 		Header set Cache-Control "no-cache"
 	</FilesMatch>
+
+	# HSTS is scoped to the host, not the URL, so pinning it on the page
+	# responses covers the assets nginx serves without Apache's involvement.
+	Header always set Strict-Transport-Security "max-age=31536000"
 </IfModule>
