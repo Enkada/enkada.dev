@@ -14,6 +14,9 @@ ErrorDocument 404 /404.html
 <IfModule mod_rewrite.c>
 	RewriteEngine On
 
+	# TEMPORARY: expose what the proxy actually hands Apache. Remove after reading.
+	RewriteRule ^ - [E=DBG_RW:on,E=DBG_PORT:%{SERVER_PORT},E=DBG_HTTPS:%{HTTPS}]
+
 	# nginx terminates TLS and proxies to Apache over plain http, so the original
 	# scheme is only visible in X-Forwarded-Proto. Match it positively — if the
 	# header ever goes missing this rule does nothing instead of looping forever.
@@ -30,4 +33,14 @@ ErrorDocument 404 /404.html
 	# HSTS is scoped to the host, not the URL, so pinning it on the page
 	# responses covers the assets nginx serves without Apache's involvement.
 	Header always set Strict-Transport-Security "max-age=31536000"
+
+	# TEMPORARY: remove after reading. "(null)" means the header never arrived.
+	Header always set X-Dbg-Rw "%{DBG_RW}e"
+	Header always set X-Dbg-Port "%{DBG_PORT}e"
+	Header always set X-Dbg-Https "%{DBG_HTTPS}e"
+	Header always set X-Dbg-Proto "%{X-Forwarded-Proto}i"
+	Header always set X-Dbg-Protocol "%{X-Forwarded-Protocol}i"
+	Header always set X-Dbg-Ssl "%{X-Forwarded-Ssl}i"
+	Header always set X-Dbg-Scheme "%{X-Scheme}i"
+	Header always set X-Dbg-Frontend "%{Front-End-Https}i"
 </IfModule>
