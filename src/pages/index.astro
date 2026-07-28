@@ -63,10 +63,6 @@ import Aside from '@/components/Aside.astro'
 		}
 	}
 
-	.aside--hero {
-		grid-area: aside;
-	}
-
 	/* Wide desktop — lock the hero to a single screen so it never scrolls */
 	@media (width >= 1100px) {
 		.home {
@@ -75,14 +71,12 @@ import Aside from '@/components/Aside.astro'
 		}
 	}
 
-	/* Tablet / narrow desktop — drop the Sara panel, stack and allow scroll */
+	/* Tablet / narrow desktop — stack and allow scroll. The Sara panel hides
+	   itself at this same width; see the `--hero` block in Aside.astro. */
 	@media (width < 1100px) {
 		.home {
 			grid-template-columns: 1fr;
 			grid-template-areas: 'content';
-		}
-		.aside--hero {
-			display: none;
 		}
 	}
 

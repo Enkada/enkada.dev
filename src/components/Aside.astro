@@ -77,6 +77,15 @@ const priority =
 				object-fit: contain;
 				object-position: bottom right;
 			}
+
+			/* Desktop only — Home collapses to a single column below this width.
+			   This has to live next to the `display: flex` above rather than in
+			   index.astro: both rules are `is:global` and equally specific, so the
+			   winner is whichever file the bundler emits last, and the build order
+			   is not the dev order. Same file = guaranteed order. */
+			@media (width < 1100px) {
+				display: none;
+			}
 		}
 
 		/* Ambient — faint, fixed, behind sub-page content for brand continuity.
