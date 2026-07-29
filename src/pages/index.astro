@@ -5,9 +5,56 @@ import Bio from '@/components/Bio.astro'
 import Skills from '@/components/Skills.astro'
 import PageList from '@/components/PageList.astro'
 import Aside from '@/components/Aside.astro'
+
+// Entity markup, homepage only. Nothing here is eligible for a rich result —
+// it exists so search engines and answer engines can tie "Enkada", "Kirill"
+// and the linked profiles together as one identity via `sameAs`.
+const home = new URL('/', Astro.site).href
+const personId = `${home}#person`
+
+const schema = {
+	'@context': 'https://schema.org',
+	'@graph': [
+		{
+			'@type': 'Person',
+			'@id': personId,
+			name: 'Kirill',
+			alternateName: 'Enkada',
+			url: home,
+			jobTitle: 'Software Engineer',
+			description:
+				'Software engineer in Russia. PL/SQL & PostgreSQL by day, local LLMs and TypeScript by night.',
+			email: 'mailto:enkada@gmail.com',
+			homeLocation: { '@type': 'Country', name: 'Russia' },
+			// Mirrors Skills.astro
+			knowsAbout: ['PostgreSQL', 'PL/SQL', 'TypeScript', 'Vue', 'Linux', 'Git'],
+			// Mirrors the external links in SocialLinks.astro — keep in sync
+			sameAs: [
+				'https://github.com/Enkada',
+				'https://t.me/EnkadaDev',
+				'https://steamcommunity.com/id/siceria',
+			],
+		},
+		{
+			'@type': 'WebSite',
+			'@id': `${home}#website`,
+			url: home,
+			name: 'Enkada',
+			inLanguage: 'en',
+			publisher: { '@id': personId },
+		},
+	],
+}
 ---
 
 <Base title="Enkada" ogTitle="Enkada — Software Engineer">
+	<script
+		slot="head"
+		type="application/ld+json"
+		is:inline
+		set:html={JSON.stringify(schema)}
+	/>
+
 	<div class="home">
 		<div class="home__content">
 			<Hero />

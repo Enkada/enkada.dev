@@ -60,6 +60,10 @@ const ogImage = new URL('/og.png', Astro.site)
 		<link rel="preload" as="font" type="font/woff2" href={hankenWoff2} crossorigin />
 
 		<title>{title}</title>
+
+		<!-- Per-page extras (structured data, etc.) -->
+		<slot name="head" />
+
 		<ClientRouter />
 	</head>
 	<body>
