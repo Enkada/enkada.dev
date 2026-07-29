@@ -10,12 +10,15 @@
 <style lang="scss" is:global>
 	.bio {
 		grid-area: bio;
-		max-width: 34rem;
+		max-width: 36rem;
 
 		&__text {
 			font-size: 1.08rem;
 			line-height: 1.75;
 			color: var(--color-text);
+			/* Keeps the last line from collapsing to a single orphaned word,
+			   whatever the bio text happens to be */
+			text-wrap: pretty;
 
 			.accent {
 				color: var(--color-accent);
