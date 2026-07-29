@@ -20,12 +20,15 @@ import Aside from '@/components/Aside.astro'
 		<Aside variant="hero" />
 	</div>
 
-	{/* Play the staggered load reveal only the first time Home is shown this
-	    session. Inline + rerun: executes before first paint on hard loads, and
-	    again after every soft navigation back to Home. */}
+	{/* Play the staggered load reveal on every document load, but not when the
+	    ClientRouter soft-navigates back to Home — replaying the full stagger on
+	    each bounce between pages reads as noise. A `window` flag draws exactly
+	    that line: the object is new on every real load (F5 included) and
+	    survives soft navigations. Inline + rerun: runs before first paint on
+	    hard loads, and again after every soft navigation back to Home. */}
 	<script is:inline data-astro-rerun>
-		if (!sessionStorage.getItem('enkada:home-seen')) {
-			sessionStorage.setItem('enkada:home-seen', '1')
+		if (!window.__enkadaHomeSeen) {
+			window.__enkadaHomeSeen = true
 			document.querySelector('.home')?.classList.add('home--animate')
 		}
 	</script>
@@ -90,7 +93,7 @@ import Aside from '@/components/Aside.astro'
 		}
 	}
 
-	/* ----- staggered load reveal (first visit only) ------------------------- */
+	/* ----- staggered load reveal (per document load) ------------------------ */
 
 	.home--animate {
 		.hero__name {
