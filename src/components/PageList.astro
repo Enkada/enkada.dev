@@ -154,6 +154,23 @@ const pages: Page[] = [
 			position: absolute;
 			inset: 0;
 			pointer-events: none;
+
+			/* Scrim over the artwork so the text keeps its contrast where the image
+			   is bright (the monitors on the Uses card). Anchored bottom-left to
+			   follow the title/description and leave the top-right artwork clean. */
+			&::after {
+				content: '';
+				position: absolute;
+				inset: 0;
+				background:
+					linear-gradient(
+						to top,
+						hsl(var(--hue) 20% 5% / 0.85) 0%,
+						hsl(var(--hue) 20% 5% / 0.4) 45%,
+						transparent 72%
+					),
+					linear-gradient(to right, hsl(var(--hue) 20% 5% / 0.75) 0%, transparent 70%);
+			}
 		}
 
 		&__image {
