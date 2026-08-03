@@ -1,22 +1,37 @@
 ---
 import { Image } from 'astro:assets'
+import { getCollection } from 'astro:content'
 import fumoImg from '@/assets/pages/fumo.png'
 import musicImg from '@/assets/pages/music.png'
 import usesImg from '@/assets/pages/uses.png'
+import projectsImg from '@/assets/pages/projects.png'
 import songs from '@/data/songs.json'
 
+const projectCount = (await getCollection('projects')).length
+
 interface Page {
+	/** Also selects the per-artwork framing rules in the stylesheet. */
+	id: string
 	name: string
 	href: string
 	description: string
 	meta?: string
 	image: ImageMetadata
 	hue: number
-	wide?: boolean
 }
 
 const pages: Page[] = [
 	{
+		id: 'projects',
+		name: 'Projects',
+		href: '/projects',
+		description: 'Things I built, before AI and with it',
+		meta: `${projectCount} builds`,
+		image: projectsImg,
+		hue: 158,
+	},
+	{
+		id: 'fumo',
 		name: 'Fumo',
 		href: '/fumo',
 		description: 'Plushies I own — and ones I still want',
@@ -24,6 +39,7 @@ const pages: Page[] = [
 		hue: 202,
 	},
 	{
+		id: 'music',
 		name: 'Music',
 		href: '/music',
 		description: 'My VK library, backed up',
@@ -32,12 +48,12 @@ const pages: Page[] = [
 		hue: 320,
 	},
 	{
+		id: 'uses',
 		name: 'Uses',
 		href: '/uses',
 		description: 'My hardware and the software I run on it',
 		image: usesImg,
-		hue: 210,
-		wide: true,
+		hue: 258,
 	},
 ]
 ---
@@ -51,7 +67,7 @@ const pages: Page[] = [
 					<a href={page.href} class="card__link">
 						<div class="card__media">
 							<Image
-								class:list={['card__image', { 'card__image--wide': page.wide }]}
+								class:list={['card__image', `card__image--${page.id}`]}
 								src={page.image}
 								format="webp"
 								alt={page.name}
@@ -61,7 +77,7 @@ const pages: Page[] = [
 						<div class="card__body">
 							<h3 class="card__name">{page.name}</h3>
 							{/* Whitespace matters: the dot separator needs a space on both sides */}
-							<p class="card__desc"><span class="card__desc-text">{page.description}</span>{page.meta && <> <span class="card__sep" aria-hidden="true">·</span> <span class="card__meta">{page.meta}</span></>}</p>
+							<p class="card__desc">{page.description}{page.meta && <> <span class="card__meta"><span class="card__sep" aria-hidden="true">·</span> {page.meta}</span></>}</p>
 						</div>
 						<span class="card__arrow" aria-hidden="true">→</span>
 					</a>
@@ -74,19 +90,20 @@ const pages: Page[] = [
 <script>
 	let observer: ResizeObserver | null = null
 
-	/** Show the "·" separator only when the whole description sits on a single line. */
+	/** The count carries a "·" only while it shares a line with the description.
+	 *  When it wraps it already starts a line, and a leading dot there reads as a
+	 *  bullet rather than a separator — its own colour is enough to set it apart. */
 	function updateSeparators(grid: HTMLElement) {
 		grid.querySelectorAll<HTMLElement>('.card').forEach((card) => {
 			const sep = card.querySelector<HTMLElement>('.card__sep')
-			const text = card.querySelector<HTMLElement>('.card__desc-text')
+			const desc = card.querySelector<HTMLElement>('.card__desc')
 			const meta = card.querySelector<HTMLElement>('.card__meta')
-			if (!sep || !text || !meta) return
-			// Measure with the dot in layout (reset), then decide — keeps it deterministic.
+			if (!sep || !desc || !meta) return
+			// Always measure with the dot in layout, so the answer is a pure function
+			// of one state and repeated runs cannot oscillate.
 			sep.style.display = ''
-			const lines = text.getClientRects()
-			const oneLine =
-				lines.length === 1 && meta.getBoundingClientRect().top <= lines[0]!.top + 2
-			sep.style.display = oneLine ? '' : 'none'
+			const wrapped = meta.getBoundingClientRect().left - desc.getBoundingClientRect().left < 2
+			sep.style.display = wrapped ? 'none' : ''
 		})
 	}
 
@@ -111,17 +128,21 @@ const pages: Page[] = [
 		display: flex;
 		flex-direction: column;
 		gap: 1.4rem;
+		/* Queried rather than the viewport: between 1100px and roughly 1500px the
+		   home grid hands this column barely a third of the page, which squeezed two
+		   cards down to ~144px each and broke every line of copy in them. What matters
+		   is the space the grid actually gets, not the width of the window. */
+		container-type: inline-size;
 
 		&__grid {
 			list-style: none;
 			display: grid;
 			grid-template-columns: repeat(2, 1fr);
 			gap: 1.1rem;
-			container-type: inline-size;
 		}
 	}
 
-	@media (width < 640px) {
+	@container (width < 28rem) {
 		.stuff__grid {
 			grid-template-columns: 1fr;
 		}
@@ -156,43 +177,84 @@ const pages: Page[] = [
 			pointer-events: none;
 
 			/* Scrim over the artwork so the text keeps its contrast where the image
-			   is bright (the monitors on the Uses card). Anchored bottom-left to
-			   follow the title/description and leave the top-right artwork clean. */
+			   is bright (the monitors on the Uses card). The title and description
+			   live in the left column, so most of the weight goes there — the floor
+			   stays light enough that artwork sitting low (the Fumo's feet, the Uses
+			   keyboard) is not blacked out. */
 			&::after {
 				content: '';
 				position: absolute;
 				inset: 0;
 				background:
 					linear-gradient(
-						to top,
-						hsl(var(--hue) 20% 5% / 0.85) 0%,
-						hsl(var(--hue) 20% 5% / 0.4) 45%,
-						transparent 72%
+						to right,
+						hsl(var(--hue) 20% 5% / 0.6) 0%,
+						hsl(var(--hue) 20% 5% / 0.3) 45%,
+						transparent 80%
 					),
-					linear-gradient(to right, hsl(var(--hue) 20% 5% / 0.75) 0%, transparent 70%);
+					linear-gradient(to top, hsl(var(--hue) 20% 5% / 0.4) 0%, transparent 58%);
 			}
 		}
 
+		/* Each render is letterboxed into a box pinned to the card rather than sized
+		   directly, so the four aspect ratios (tall Fumo portrait, wide Uses desk) all
+		   land at a comparable visual weight and none of them can crop. `height` scales
+		   the box past the card edges; `padding-left` reserves the text column, which
+		   only binds once the card gets narrow enough for the art to reach the copy.
+
+		   The mask is anchored to the bottom-left corner, where the title and
+		   description sit, so the art dissolves around the copy instead of being cut
+		   on a straight line. That does the real work of keeping the text legible, so
+		   the scrim above can stay light instead of flattening the whole card. */
 		&__image {
 			position: absolute;
-			top: -18%;
-			right: -10%;
-			width: 58%;
-			height: auto;
+			/* `height` has to be explicit: on an absolutely positioned replaced element
+			   `height: auto` resolves from the intrinsic ratio and drops `bottom`, which
+			   leaves a box taller than the card and nothing for object-fit to letterbox.
+			   `width` likewise: left/right insets alone resolve to the intrinsic width. */
+			top: -6%;
+			right: 0;
+			width: 100%;
+			height: 112%;
+			padding-left: 34%;
+			object-fit: contain;
+			object-position: 100% 50%;
 			filter: drop-shadow(0 12px 30px hsl(var(--hue) 60% 10% / 0.7));
-			mask-image: radial-gradient(120% 120% at 75% 20%, #000 45%, transparent 78%);
+			/* rgb(), not hsl(): sass parses the latter as its own function and warns
+			   about the unitless saturation/lightness before CSS ever sees it. */
+			mask-image: radial-gradient(105% 105% at 0% 100%, rgb(0 0 0 / 0.25) 62%, #000 94%);
 			transition:
 				transform 0.5s var(--ease-out),
 				filter 0.4s;
 
-			/* Wide landscape artwork (Uses) fills its frame edge-to-edge, so it needs
-			   a larger footprint and a horizontal fade instead of the square mask. */
-			&--wide {
-				width: 82%;
-				top: auto;
-				bottom: -6%;
-				right: -12%;
-				mask-image: linear-gradient(255deg, #000 55%, transparent 92%);
+			/* Nearly square, and the only one with real empty space in its own top-right
+			   corner, so it can afford the least bleed of the four. */
+			&--projects {
+				top: -2%;
+				height: 104%;
+			}
+
+			/* Full-body plush and the tallest render of the four, so it is the one the
+			   card height binds hardest — it takes what bleed it can without slicing
+			   the bow or the feet. */
+			&--fumo {
+				top: -3%;
+				height: 106%;
+				mask-image: radial-gradient(100% 100% at 0% 100%, transparent 58%, #000 90%);
+			}
+
+			/* Circular subject, so a flat crop on any edge is obvious — it is the one
+			   render that gets no bleed at all. */
+			&--music {
+				top: 0;
+				height: 100%;
+			}
+
+			/* Widest render, so it reaches furthest into the text column, but what it
+			   reaches with is the monitor's dark bezel — the default fade is enough. */
+			&--uses {
+				top: -2%;
+				height: 104%;
 			}
 		}
 
@@ -201,7 +263,9 @@ const pages: Page[] = [
 			display: flex;
 			flex-direction: column;
 			gap: 0.35rem;
-			max-width: 72%;
+			max-width: 68%;
+			/* Insurance for the few pixels where the text still crosses busy artwork */
+			text-shadow: 0 1px 14px hsl(var(--hue) 25% 4% / 0.9);
 		}
 
 		&__name {
@@ -219,8 +283,12 @@ const pages: Page[] = [
 			color: var(--color-text-faint);
 		}
 
+		/* One unbreakable unit, so the count is never split from its separator and
+		   the wrap test above only ever has two outcomes to distinguish. The colour
+		   is what stops it reading as a continuation of the sentence when it wraps. */
 		&__meta {
 			white-space: nowrap;
+			color: hsl(var(--hue) 30% 68%);
 		}
 
 		&__arrow {
@@ -246,7 +314,7 @@ const pages: Page[] = [
 				filter: drop-shadow(0 16px 36px hsl(var(--hue) 60% 12% / 0.85));
 			}
 
-			.card__image--wide {
+			.card__image--uses {
 				transform: scale(1.05);
 			}
 
