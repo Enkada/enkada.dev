@@ -5,15 +5,18 @@ import Aside from './Aside.astro'
 interface Props {
 	title: string
 	subtitle?: string
+	/** Overrides for the top-left back link — see BrandLink. */
+	backHref?: string
+	backLabel?: string
 }
 
-const { title, subtitle } = Astro.props
+const { title, subtitle, backHref, backLabel } = Astro.props
 ---
 
 <div class="page">
 	<Aside variant="ambient" />
 	<div class="page__inner">
-		<PageHeader title={title} subtitle={subtitle}>
+		<PageHeader title={title} subtitle={subtitle} backHref={backHref} backLabel={backLabel}>
 			<slot name="aux" slot="aux" />
 		</PageHeader>
 		<main class="page__body">

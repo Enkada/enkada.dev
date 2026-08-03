@@ -1,0 +1,95 @@
+---
+/** Floating back-to-top button for long pages (the music library, project
+    articles). Hidden until you are far enough down that the header is well
+    out of reach, so mounting it on a short page costs nothing.
+
+    Must sit outside `.page__body` — or rather, it relies on that container
+    animating opacity only: a transform there would make it the containing
+    block for this fixed element. See PageShell. */
+---
+
+<button class="to-top" type="button" aria-label="Back to top" title="Back to top">
+	<span class="to-top__arrow" aria-hidden="true">↑</span>
+</button>
+
+<script>
+	const THRESHOLD = 700
+
+	let cleanup: (() => void) | null = null
+
+	document.addEventListener('astro:page-load', () => {
+		cleanup?.()
+		cleanup = null
+
+		const toTop = document.querySelector<HTMLButtonElement>('.to-top')
+		if (!toTop) return
+
+		const controller = new AbortController()
+		const { signal } = controller
+
+		const sync = () => toTop.classList.toggle('to-top--visible', window.scrollY > THRESHOLD)
+
+		window.addEventListener('scroll', sync, { passive: true, signal })
+		toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }), {
+			signal,
+		})
+
+		// Soft navigation can restore a scrolled position (browser back), so the
+		// button's state has to be correct before the first scroll event
+		sync()
+
+		cleanup = () => controller.abort()
+	})
+</script>
+
+<style lang="scss" is:global>
+	.to-top {
+		position: fixed;
+		right: clamp(1.25rem, 3vw, 2.5rem);
+		bottom: clamp(1.25rem, 3vw, 2.5rem);
+		z-index: 10;
+		display: grid;
+		place-items: center;
+		width: 3rem;
+		height: 3rem;
+		border-radius: 50%;
+		color: var(--color-accent);
+		background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+		backdrop-filter: blur(12px);
+		border: 1px solid var(--color-border-strong);
+		box-shadow: 0 10px 30px -12px hsl(0 0% 0% / 0.7);
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(12px) scale(0.9);
+		transition:
+			transform 0.25s var(--ease-out),
+			opacity 0.25s var(--ease-out),
+			visibility 0.25s,
+			border-color 0.25s,
+			background 0.25s,
+			box-shadow 0.25s;
+
+		&--visible {
+			opacity: 1;
+			visibility: visible;
+			transform: none;
+		}
+
+		&__arrow {
+			font-size: 1.25rem;
+			line-height: 1;
+			transition: transform 0.25s var(--ease-out);
+		}
+
+		&:hover {
+			transform: translateY(-3px);
+			border-color: var(--color-accent-soft);
+			background: var(--color-surface-hover);
+			box-shadow: 0 14px 34px -14px var(--color-accent-glow);
+
+			.to-top__arrow {
+				transform: translateY(-2px);
+			}
+		}
+	}
+</style>

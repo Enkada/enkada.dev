@@ -1,0 +1,194 @@
+---
+import { getCollection } from 'astro:content'
+import Base from '@/layouts/Base.astro'
+import PageShell from '@/components/PageShell.astro'
+import ProjectCard from '@/components/ProjectCard.astro'
+
+const projects = await getCollection('projects')
+const byOrder = (a: (typeof projects)[number], b: (typeof projects)[number]) =>
+	a.data.order - b.data.order
+
+/* The page's whole thesis: one shelf of things built by hand before AI
+   assistance existed, one shelf of things built in collaboration with agents.
+   Amber for the archive, mint for the present. */
+const eras = [
+	{
+		id: 'before',
+		label: 'Before AI',
+		years: '2022 – 2023',
+		hue: 40,
+		intro:
+			'Built in college, before AI agents existed. ChatGPT arrived somewhere in the middle, as a website you could paste an error into. These apps are rough, mostly frozen in time, and any of them could be vibecoded in an evening today. Back then each one took weeks or months, and every decision in them is mine: the design, the code, the bugs.',
+		projects: projects.filter((p) => p.data.era === 'before').sort(byOrder),
+	},
+	{
+		id: 'with',
+		label: 'With AI',
+		years: '2025 – now',
+		hue: 158,
+		intro:
+			'Built together with AI agents. The agent types most of the code; the design decisions come from arguing with it until the result is right. The difference shows: these are polished, maintained, and actually usable.',
+		projects: projects.filter((p) => p.data.era === 'with').sort(byOrder),
+	},
+]
+---
+
+<Base
+	title="Projects · Enkada"
+	description="Things I built: college-era apps written entirely by hand, and newer work built together with AI agents."
+>
+	<PageShell title="Projects" subtitle={`${projects.length} builds · two eras`}>
+		{
+			eras.map((era, i) => (
+				<>
+					{i > 0 && (
+						<div class="era-divider" aria-hidden="true">
+							<span class="era-divider__line era-divider__line--before" />
+							<span class="era-divider__label">then AI happened</span>
+							<span class="era-divider__line era-divider__line--with" />
+						</div>
+					)}
+					<section
+						class:list={['era', `era--${era.id}`]}
+						style={`--era-hue: ${era.hue}`}
+						aria-labelledby={`era-${era.id}`}
+					>
+						<div class="era__head">
+							<h2 id={`era-${era.id}`} class="era__label label">
+								{era.label}
+							</h2>
+							<span class="era__years">{era.years}</span>
+						</div>
+						<p class="era__intro">{era.intro}</p>
+						<ul class="era__grid">
+							{era.projects.map((project) => (
+								<ProjectCard project={project} />
+							))}
+						</ul>
+					</section>
+				</>
+			))
+		}
+
+		<p class="projects-end">$ more coming, eventually<span class="projects-end__caret" aria-hidden="true"></span></p>
+	</PageShell>
+</Base>
+
+<style lang="scss" is:global>
+	.era {
+		display: flex;
+		flex-direction: column;
+		gap: 1.4rem;
+
+		&__head {
+			display: flex;
+			align-items: baseline;
+			gap: 1rem;
+		}
+
+		&__label {
+			color: hsl(var(--era-hue) 45% 62%);
+		}
+
+		&__years {
+			font-family: var(--font-mono);
+			font-size: 0.72rem;
+			color: var(--color-text-faint);
+		}
+
+		&__intro {
+			max-width: 44rem;
+			font-size: 0.95rem;
+			line-height: 1.7;
+			color: var(--color-text-muted);
+		}
+
+		&__grid {
+			list-style: none;
+			display: grid;
+			grid-template-columns: repeat(2, 1fr);
+			gap: 1.25rem;
+			margin-top: 0.4rem;
+		}
+
+		/* Staggered reveal. CSS animations restart on every swap the ClientRouter
+		   does, so this plays on soft navigations too, matching the body fade. */
+		&__grid .pcard {
+			/* Default delay so a card past the loop below never pops in first */
+			animation: rise 0.55s var(--ease-out) 0.68s backwards;
+		}
+
+		@for $i from 1 through 8 {
+			&__grid .pcard:nth-child(#{$i}) {
+				animation-delay: (0.12s + $i * 0.07s);
+			}
+		}
+	}
+
+	/* The polished shelf carries a touch more light than the archive */
+	.era--with .pcard {
+		border-color: hsl(158 22% 21%);
+		box-shadow: 0 0 32px -12px hsl(158 60% 45% / 0.22);
+	}
+
+	/* The hinge of the page: amber history on the left, mint present on the
+	   right, one quiet line of mono in the middle. */
+	.era-divider {
+		display: flex;
+		align-items: center;
+		gap: 1.25rem;
+		margin-block: 3.5rem;
+
+		&__line {
+			flex: 1;
+			height: 1px;
+		}
+
+		&__line--before {
+			background: linear-gradient(to right, transparent, hsl(40 50% 48% / 0.7));
+		}
+
+		&__line--with {
+			background: linear-gradient(to left, transparent, hsl(158 55% 48% / 0.7));
+		}
+
+		&__label {
+			font-family: var(--font-mono);
+			font-size: 0.82rem;
+			letter-spacing: 0.16em;
+			color: var(--color-text);
+			white-space: nowrap;
+		}
+	}
+
+	/* Quiet endcap so the page doesn't just stop after the last card */
+	.projects-end {
+		margin-top: 3.25rem;
+		text-align: center;
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		color: hsl(158 18% 48%);
+
+		&__caret {
+			display: inline-block;
+			width: 0.55em;
+			height: 1.05em;
+			margin-left: 0.35em;
+			vertical-align: text-bottom;
+			background: currentColor;
+			animation: projects-end-blink 1.15s steps(2, jump-none) infinite;
+		}
+	}
+
+	@keyframes projects-end-blink {
+		50% {
+			opacity: 0;
+		}
+	}
+
+	@media (width < 700px) {
+		.era__grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

@@ -241,6 +241,105 @@ h4 {
 	view-transition-name: brand;
 }
 
+/* The project cover morph (card media ⇄ detail hero), named per-navigation by
+   the script in Base.astro.
+
+   A snapshot is a flat picture of one element, so everything the frame gave the
+   image has to be re-supplied here:
+
+   - The UA sizes snapshots `width: 100%; height: auto`, which lets one tower
+     over the box it is morphing into. `cover` pins both to the animating box.
+   - Corners: the card's rounding comes from `.pcard`'s clip — an ancestor,
+     which never enters the media's snapshot. Both snapshots carry the same
+     radius track so the fade never shows a corner mismatch; the card end is
+     square-bottomed (its media sits against the card body) and the hero end is
+     round on all four, hence the direction-aware pair of keyframes.
+   - The morph runs at the root cross-fade's duration, or the cover lands early
+     and sits there waiting for the page to catch up.
+
+   The frames share an aspect ratio (`.pcard__media` and `.project__hero` are
+   both 16/8.4), which is what keeps this from ghosting: the group animation is
+   then a pure scale and both snapshots hold the same crop of the same picture,
+   so the cross-fade has nothing to double up. */
+/* Registered so it can be interpolated — an unregistered custom property jumps
+   to its end value halfway through instead of animating. */
+@property --vt-cover-corner {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0px;
+}
+
+/* The clip has to live on the group: `border-radius` on the snapshots
+   themselves does not clip them. Only the bottom pair moves — the card's media
+   meets the card body square, the hero is round the whole way round. */
+::view-transition-group(project-cover),
+::view-transition-image-pair(project-cover) {
+	overflow: hidden;
+	border-radius: var(--radius) var(--radius) var(--vt-cover-corner) var(--vt-cover-corner);
+}
+
+::view-transition-group(project-cover),
+::view-transition-old(project-cover),
+::view-transition-new(project-cover) {
+	animation-duration: 0.42s;
+	animation-timing-function: var(--ease-out);
+}
+
+::view-transition-old(project-cover),
+::view-transition-new(project-cover) {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	/* Both frames crop their artwork from the top — keep that anchor in flight */
+	object-position: top center;
+}
+
+/* Driven from <html> (classes set in Base.astro) because the group's own
+   animation slot holds the UA's morph, and replacing that would kill the
+   geometry. A registered property set on the root inherits down through the
+   whole ::view-transition tree, so the corner rides along beside the morph
+   instead of competing with it. */
+:root.vt-cover-to-detail {
+	animation: vt-cover-corner-open 0.42s var(--ease-out) both;
+}
+
+:root.vt-cover-to-index {
+	animation: vt-cover-corner-close 0.42s var(--ease-out) both;
+}
+
+@keyframes vt-cover-corner-open {
+	from {
+		--vt-cover-corner: 0px;
+	}
+	to {
+		--vt-cover-corner: var(--radius);
+	}
+}
+
+@keyframes vt-cover-corner-close {
+	from {
+		--vt-cover-corner: var(--radius);
+	}
+	to {
+		--vt-cover-corner: 0px;
+	}
+}
+
+/* Set per-navigation by the script in Base.astro while a project cover morph
+   runs. The destination's own entrance animations (body fade, card stagger)
+   would leave the morph target inside a container still fading from opacity 0,
+   flashing when the morph hands back to the live DOM — the root cross-fade
+   already provides the entrance on those navigations. */
+.vt-cover-morph {
+	.page__body {
+		animation: none;
+	}
+
+	.era__grid .pcard {
+		animation: none;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,

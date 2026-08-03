@@ -69,5 +69,138 @@ const ogImage = new URL('/og.png', Astro.site)
 	<body>
 		<div class="backdrop" aria-hidden="true"></div>
 		<slot />
+
+		<script>
+			/* The brand wordmark morphs between pages via `view-transition-name`.
+			   When either side of a navigation has the wordmark scrolled out of
+			   view, that morph animates from/to an offscreen position — it reads
+			   as the link "falling in from the top". Skip the morph entirely for
+			   those navigations: drop the name before each side is captured
+			   (old: before-preparation, new: after-swap, both pre-capture) and
+			   restore it once the transition is over. */
+			const brand = () => document.querySelector<HTMLElement>('.vt-brand')
+			let restoreTimer: number | undefined
+
+			function isOnScreen(el: HTMLElement | null): boolean {
+				if (!el) return false
+				const r = el.getBoundingClientRect()
+				return r.bottom > 0 && r.top < window.innerHeight
+			}
+
+			/* Project cover morph (card ⇄ detail hero). The name is assigned
+			   per-navigation instead of baked into the HTML — statically named
+			   covers get pulled out of the page fade on every unrelated
+			   navigation and flicker.
+
+			   The name goes on the *frames*, never on the <img> inside them: the
+			   snapshot is taken of the named element alone, so naming the image
+			   morphed a bare picture — no scrim, no rounded clip, and the hero
+			   image's true (parallax-oversized) height instead of its frame's. */
+			const PROJECT_RE = /^\/projects\/([^/]+)$/
+			const cardFrame = (slug: string) =>
+				document.querySelector<HTMLElement>(`.pcard__link[href^="/projects/${slug}"] .pcard__media`)
+			const heroFrame = () => document.querySelector<HTMLElement>('.project__hero')
+			let coverMorph: 'to-detail' | 'to-index' | null = null
+			let coverSlug = ''
+			/** Where the list was standing when we left it, to return it there */
+			let indexScroll: number | null = null
+
+			function clearMorphState() {
+				for (const el of document.querySelectorAll<HTMLElement>(
+					'.vt-brand, .project__hero, .pcard__media'
+				))
+					el.style.removeProperty('view-transition-name')
+				document.documentElement.classList.remove('vt-cover-to-detail', 'vt-cover-to-index')
+			}
+
+			document.addEventListener('astro:before-preparation', (event) => {
+				// Re-decide from scratch each navigation: stale inline names from
+				// a fast previous navigation must not leak into this one
+				clearTimeout(restoreTimer)
+				clearMorphState()
+				coverMorph = null
+
+				const el = brand()
+				if (el && !isOnScreen(el)) el.style.viewTransitionName = 'none'
+
+				const to = (event as Event & { to?: URL }).to
+				if (!to) return
+				const here = location.pathname.replace(/\/+$/, '') || '/'
+				const target = to.pathname.replace(/\/+$/, '') || '/'
+				const targetSlug = target.match(PROJECT_RE)?.[1]
+				const hereSlug = here.match(PROJECT_RE)?.[1]
+
+				// Only a project opened *from* the list has a position worth
+				// returning to; anything else invalidates it
+				if (here === '/projects') indexScroll = targetSlug ? window.scrollY : null
+				else if (target === '/projects' && !hereSlug) indexScroll = null
+
+				if (here === '/projects' && targetSlug) {
+					const cover = cardFrame(targetSlug)
+					if (cover && isOnScreen(cover)) {
+						cover.style.viewTransitionName = 'project-cover'
+						coverMorph = 'to-detail'
+					}
+				} else if (hereSlug && target === '/projects') {
+					const hero = heroFrame()
+					if (hero && isOnScreen(hero)) {
+						hero.style.viewTransitionName = 'project-cover'
+						coverMorph = 'to-index'
+						coverSlug = hereSlug
+					}
+				}
+			})
+
+			document.addEventListener('astro:after-swap', () => {
+				// `vt-cover-morph` suppresses the destination page's own entrance
+				// animations (body fade, card stagger): the morph target would
+				// otherwise land inside a container still fading from opacity 0
+				// and visibly flicker. The class dies with the body on next swap.
+				//
+				// Its `vt-cover-to-*` counterpart drives the corner-radius track,
+				// which needs the direction. That one goes on <html>, the element
+				// the ::view-transition pseudos hang off — and only now, since the
+				// swap rewrites the root element's attributes wholesale.
+				if (coverMorph === 'to-detail') {
+					const hero = heroFrame()
+					if (hero) {
+						hero.style.viewTransitionName = 'project-cover'
+						document.body.classList.add('vt-cover-morph')
+						document.documentElement.classList.add('vt-cover-to-detail')
+					}
+				} else if (coverMorph === 'to-index') {
+					const cover = cardFrame(coverSlug)
+					if (cover) {
+						/* Following a link lands the list at scroll 0, which parks the
+						   card that should receive the morph far below the fold for
+						   anything past the first row — the navigation then degrades to
+						   a plain page fade. Astro has already applied its own scroll by
+						   the time this fires and the new state isn't captured yet, so
+						   this is the window in which to put the list back where it was
+						   (or, failing that, centre the card). */
+						if (indexScroll !== null) window.scrollTo({ top: indexScroll, behavior: 'instant' })
+						if (!isOnScreen(cover)) cover.scrollIntoView({ block: 'center', behavior: 'instant' })
+
+						cover.style.viewTransitionName = 'project-cover'
+						document.body.classList.add('vt-cover-morph')
+						document.documentElement.classList.add('vt-cover-to-index')
+					}
+				}
+				coverMorph = null
+
+				// Last: the new DOM is live and the scroll has settled — including
+				// the adjustment above, which can push the wordmark off screen —
+				// but nothing has been captured yet. Also covers back-navigation
+				// landing mid-page.
+				const el = brand()
+				if (el && !isOnScreen(el)) el.style.viewTransitionName = 'none'
+			})
+
+			document.addEventListener('astro:page-load', () => {
+				// Clean up after the transition (0.42s) so the next one starts fresh
+				clearTimeout(restoreTimer)
+				restoreTimer = window.setTimeout(clearMorphState, 600)
+			})
+		</script>
 	</body>
 </html>

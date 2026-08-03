@@ -1,6 +1,7 @@
 ---
 import Base from '@/layouts/Base.astro'
 import PageShell from '@/components/PageShell.astro'
+import BackToTop from '@/components/BackToTop.astro'
 import { BATCH, accentHue, fmtDuration, splitTrackNum, type Song } from '@/lib/songs'
 import songsData from '@/data/songs.json'
 // The full library ships as a hashed asset, fetched lazily by the client
@@ -71,9 +72,7 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 			</div>
 		</div>
 
-		<button class="to-top" type="button" aria-label="Back to top" title="Back to top">
-			<span class="to-top__arrow" aria-hidden="true">↑</span>
-		</button>
+		<BackToTop />
 	</PageShell>
 </Base>
 
@@ -102,7 +101,6 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 		const emptyState = root.querySelector<HTMLElement>('.music__state--empty')!
 		const sentinel = root.querySelector<HTMLElement>('.music__sentinel')!
 		const loadingMore = root.querySelector<HTMLElement>('.music__loading-more')!
-		const toTop = document.querySelector<HTMLButtonElement>('.to-top')!
 
 		let filtered: Song[] = []
 		let shown = BATCH
@@ -245,18 +243,6 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 			{ rootMargin: '600px 0px' },
 		)
 		observer.observe(sentinel)
-
-		window.addEventListener(
-			'scroll',
-			() => toTop.classList.toggle('to-top--visible', window.scrollY > 700),
-			{ passive: true, signal },
-		)
-
-		toTop.addEventListener(
-			'click',
-			() => window.scrollTo({ top: 0, behavior: 'smooth' }),
-			{ signal },
-		)
 
 		return () => {
 			controller.abort()
@@ -470,54 +456,4 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 		}
 	}
 
-	/* Back-to-top */
-	.to-top {
-		position: fixed;
-		right: clamp(1.25rem, 3vw, 2.5rem);
-		bottom: clamp(1.25rem, 3vw, 2.5rem);
-		z-index: 10;
-		display: grid;
-		place-items: center;
-		width: 3rem;
-		height: 3rem;
-		border-radius: 50%;
-		color: var(--color-accent);
-		background: color-mix(in srgb, var(--color-surface) 85%, transparent);
-		backdrop-filter: blur(12px);
-		border: 1px solid var(--color-border-strong);
-		box-shadow: 0 10px 30px -12px hsl(0 0% 0% / 0.7);
-		opacity: 0;
-		visibility: hidden;
-		transform: translateY(12px) scale(0.9);
-		transition:
-			transform 0.25s var(--ease-out),
-			opacity 0.25s var(--ease-out),
-			visibility 0.25s,
-			border-color 0.25s,
-			background 0.25s,
-			box-shadow 0.25s;
-
-		&--visible {
-			opacity: 1;
-			visibility: visible;
-			transform: none;
-		}
-
-		&__arrow {
-			font-size: 1.25rem;
-			line-height: 1;
-			transition: transform 0.25s var(--ease-out);
-		}
-
-		&:hover {
-			transform: translateY(-3px);
-			border-color: var(--color-accent-soft);
-			background: var(--color-surface-hover);
-			box-shadow: 0 14px 34px -14px var(--color-accent-glow);
-
-			.to-top__arrow {
-				transform: translateY(-2px);
-			}
-		}
-	}
 </style>

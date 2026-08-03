@@ -1,17 +1,26 @@
 ---
 /** The ← Enkada wordmark link used by every sub-page header. Carries
-    `vt-brand` so it morphs into the home hero wordmark on navigation. */
+    `vt-brand` so it morphs into the home hero wordmark on navigation.
+
+    Pages one level deeper than home (a project article) override the target:
+    the top-left arrow should always go *up one level*, not skip to the root.
+    Keeping the same element, class and styling means that swap animates as a
+    label cross-fade in place rather than as two unrelated links. */
 
 interface Props {
 	class?: string
+	/** Where "up" is. Defaults to home. */
+	href?: string
+	/** The word after the arrow. Defaults to the wordmark. */
+	label?: string
 }
 
-const { class: className } = Astro.props
+const { class: className, href = '/', label = 'Enkada' } = Astro.props
 ---
 
-<a href="/" class:list={['brand', 'vt-brand', className]}>
+<a {href} class:list={['brand', 'vt-brand', className]}>
 	<span class="brand__back" aria-hidden="true">←</span>
-	<span>Enkada</span>
+	<span>{label}</span>
 </a>
 
 <style lang="scss" is:global>
