@@ -92,7 +92,7 @@ const eras = [
 
 		&__years {
 			font-family: var(--font-mono);
-			font-size: 0.72rem;
+			font-size: max(var(--fs-floor), 0.72rem);
 			color: var(--color-text-faint);
 		}
 
@@ -154,7 +154,7 @@ const eras = [
 
 		&__label {
 			font-family: var(--font-mono);
-			font-size: 0.82rem;
+			font-size: max(var(--fs-floor), 0.82rem);
 			letter-spacing: 0.16em;
 			color: var(--color-text);
 			white-space: nowrap;
@@ -166,7 +166,7 @@ const eras = [
 		margin-top: 3.25rem;
 		text-align: center;
 		font-family: var(--font-mono);
-		font-size: 0.78rem;
+		font-size: max(var(--fs-floor), 0.78rem);
 		color: hsl(158 18% 48%);
 
 		&__caret {

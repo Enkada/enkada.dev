@@ -58,7 +58,8 @@ const schema = {
 	<div class="home">
 		<div class="home__content">
 			<Hero />
-			<main class="home__main">
+			{/* tabindex="-1" — see the note in PageShell.astro */}
+			<main id="main" tabindex="-1" class="home__main">
 				<Bio />
 				<Skills />
 				<PageList />

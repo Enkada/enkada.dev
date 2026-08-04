@@ -16,10 +16,17 @@
 	--color-accent-soft: hsl(158 48% 48%);
 	--color-accent-glow: hsl(158 60% 50% / 0.18);
 
+	/* The two dim tones are pinned by WCAG AA (4.5:1) and measured against
+	   --color-surface, the card background they sit on most — the darker
+	   --color-bg-deep is the easy case. At these lightnesses faint clears
+	   4.60:1 on surface (5.06:1 on bg-deep) and muted 5.79:1 (6.37:1), so
+	   faint has almost no headroom. That compresses the two closer together
+	   than the design would like; the hierarchy is carried by weight and
+	   tracking instead. Do not darken them back. */
 	--color-text: hsl(160 7% 80%);
 	--color-text-title: hsl(150 12% 97%);
-	--color-text-muted: hsl(165 6% 46%);
-	--color-text-faint: hsl(165 6% 32%);
+	--color-text-muted: hsl(165 6% 56%);
+	--color-text-faint: hsl(165 6% 49%);
 
 	--color-bg: hsl(168 14% 5%);
 	--color-bg-deep: hsl(170 16% 4%);
@@ -31,6 +38,13 @@
 
 	/* Hairline tracked label */
 	--label: 0.7rem / 1 var(--font-mono);
+
+	/* Legibility floor for small type, applied as max(var(--fs-floor), <size>).
+	   Zero on wide viewports: the desktop home page is a locked 100dvh
+	   single-screen layout whose proportions come from the vh-bound root size,
+	   and raising any size there would reflow it off one screen. Narrow
+	   viewports scroll, so they can afford the 12px minimum (see below). */
+	--fs-floor: 0px;
 
 	--radius: 0.85rem;
 	--radius-sm: 0.5rem;
@@ -53,6 +67,12 @@ html {
 @media (width < 1100px) {
 	html {
 		font-size: clamp(14px, 3.6vw, 19px);
+	}
+
+	/* Root bottoms out at 14px here, so anything under 0.855rem would render
+	   below 12px — small enough to fail on a phone. */
+	:root {
+		--fs-floor: 12px;
 	}
 }
 
@@ -151,6 +171,9 @@ h4 {
 
 .label {
 	font: var(--label);
+	/* The shorthand still supplies family and line-height; only the size is
+	   re-stated, because max() cannot live inside the `font` shorthand. */
+	font-size: max(var(--fs-floor), 0.7rem);
 	font-weight: 500;
 	text-transform: uppercase;
 	letter-spacing: 0.22em;
@@ -166,6 +189,41 @@ h4 {
 	outline: 2px solid var(--color-accent);
 	outline-offset: 3px;
 	border-radius: 3px;
+}
+
+/* Skip link (first child of <body>, targets #main). Hidden by clipping rather
+   than `display`/`visibility` so it stays focusable and stays announced. Once
+   focused it becomes a real pinned control, over the sticky music bar (z-index
+   2) and the back-to-top button (10); the shared focus ring above still draws
+   around it, so only the resting geometry is restated here. */
+.skip-link {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	white-space: nowrap;
+	clip-path: inset(50%);
+
+	&:focus-visible {
+		position: fixed;
+		z-index: 20;
+		width: auto;
+		height: auto;
+		margin: 0.75rem;
+		padding: 0.55rem 0.9rem;
+		clip-path: none;
+		font: var(--label);
+		font-size: max(var(--fs-floor), 0.7rem);
+		font-weight: 500;
+		text-transform: uppercase;
+		letter-spacing: 0.18em;
+		color: var(--color-accent);
+		background: var(--color-surface);
+		border: 1px solid var(--color-border-strong);
+		border-radius: var(--radius-sm);
+	}
 }
 
 /* ----- Entrance animations ----------------------------------------------- */

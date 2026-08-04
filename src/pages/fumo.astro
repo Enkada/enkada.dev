@@ -28,14 +28,15 @@ const filters = [
 	description={`Touhou fumo plushies — ${ownedCount} owned, ${fumos.length - ownedCount} still on the wishlist.`}
 >
 	<PageShell title="Fumo" subtitle={`Touhou plushies · ${ownedCount} of ${fumos.length} owned`}>
-		<div class="seg" slot="aux" role="tablist" aria-label="Filter fumos">
+		{/* Toggle filters over one grid, not tabs: there is no panel per button,
+		    so they are pressed-state buttons inside a labelled group. */}
+		<div class="seg" slot="aux" role="group" aria-label="Filter fumos">
 			{
 				filters.map((f) => (
 					<button
 						class:list={['seg__btn', { 'seg__btn--active': f.id === 'all' }]}
 						type="button"
-						role="tab"
-						aria-selected={f.id === 'all' ? 'true' : 'false'}
+						aria-pressed={f.id === 'all' ? 'true' : 'false'}
 						data-filter={f.id}
 					>
 						{f.label}
@@ -44,6 +45,12 @@ const filters = [
 				))
 			}
 		</div>
+
+		{/* Filtering only hides cards, which is silent to a screen reader. This
+		    carries the resulting count. It ships with the initial count already in
+		    it — a live region inserted in the same frame as its text often goes
+		    unread — so only the text ever changes. */}
+		<p class="fumo-status" role="status" aria-live="polite">{fumos.length} fumos shown</p>
 
 		<ul class="fumo-grid">
 			{
@@ -87,17 +94,24 @@ const filters = [
 
 		const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.seg__btn'))
 		const cards = Array.from(grid.querySelectorAll<HTMLElement>('.fumo'))
+		const status = document.querySelector<HTMLElement>('.fumo-status')
 
 		function apply(filter: Filter) {
+			let shown = 0
 			for (const card of cards) {
 				const obtained = card.dataset.obtained === 'true'
-				card.hidden = filter === 'owned' ? !obtained : filter === 'want' ? obtained : false
+				const hide = filter === 'owned' ? !obtained : filter === 'want' ? obtained : false
+				card.hidden = hide
+				if (!hide) shown++
 			}
 			for (const btn of buttons) {
 				const active = btn.dataset.filter === filter
 				btn.classList.toggle('seg__btn--active', active)
-				btn.setAttribute('aria-selected', String(active))
+				btn.setAttribute('aria-pressed', String(active))
 			}
+			// Runs inside the view-transition callback on the path below, which is
+			// still a plain synchronous DOM write — the text lands exactly once.
+			if (status) status.textContent = `${shown} fumo${shown === 1 ? '' : 's'} shown`
 		}
 
 		for (const btn of buttons) {
@@ -135,7 +149,7 @@ const filters = [
 			gap: 0.5rem;
 			padding: 0.45rem 0.95rem;
 			border-radius: 99px;
-			font-size: 0.85rem;
+			font-size: max(var(--fs-floor), 0.85rem);
 			font-weight: 500;
 			color: var(--color-text-muted);
 			transition:
@@ -152,11 +166,34 @@ const filters = [
 			}
 		}
 
+		/* Subordinate to the label beside it, but via a token rather than
+		   `opacity`: compositing --color-text-muted at 70% over --color-surface
+		   lands on 3.49:1, and these counts are the numbers the page subtitle
+		   ("11 of 16 owned") refers to. --color-text-faint is the dimmest tone
+		   that still clears 4.5:1 on surface. */
 		&__count {
 			font-family: var(--font-mono);
-			font-size: 0.72rem;
-			opacity: 0.7;
+			font-size: max(var(--fs-floor), 0.72rem);
+			color: var(--color-text-faint);
 		}
+
+		/* Hover and the active pill both restyle the whole button; the count
+		   rides along rather than staying dim against the accent fill. */
+		&__btn:hover &__count,
+		&__btn--active &__count {
+			color: inherit;
+		}
+	}
+
+	/* Live region for the filter result count — clipped rather than hidden so it
+	   keeps being announced, and out of flow so it adds no gap to the aux row. */
+	.fumo-status {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		white-space: nowrap;
+		clip-path: inset(50%);
 	}
 
 	.fumo-grid {
@@ -231,12 +268,21 @@ const filters = [
 			top: 0;
 			right: 0;
 			padding: 0.3rem 0.55rem;
-			font-size: 0.6rem;
+			font-size: max(var(--fs-floor), 0.6rem);
 			letter-spacing: 0.18em;
 			border-radius: 99px;
 			background: color-mix(in srgb, var(--c) 22%, var(--color-bg));
 			border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
 			color: color-mix(in srgb, var(--c) 75%, white);
+
+			/* The floor lifts this chip from 8.4px to 12px on a phone, which would
+			   push it across ~46% of the square stage and onto the plushie's head.
+			   Tighter tracking and padding hold the badge near its old footprint
+			   while the glyphs get their minimum size. */
+			@media (width < 1100px) {
+				padding: 0.25rem 0.45rem;
+				letter-spacing: 0.12em;
+			}
 		}
 
 		&__info {
@@ -253,7 +299,7 @@ const filters = [
 		}
 
 		&__full {
-			font-size: 0.75rem;
+			font-size: max(var(--fs-floor), 0.75rem);
 			color: var(--color-text-muted);
 			white-space: nowrap;
 			overflow: hidden;

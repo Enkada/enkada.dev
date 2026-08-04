@@ -12,7 +12,8 @@ import BrandLink from '@/components/BrandLink.astro'
 			<BrandLink />
 		</header>
 
-		<main class="notfound__main">
+		{/* tabindex="-1" — see the note in PageShell.astro */}
+		<main id="main" tabindex="-1" class="notfound__main">
 			<h1 class="notfound__code">404</h1>
 			<p class="notfound__label label">page not found</p>
 			<p class="notfound__term">
@@ -69,7 +70,7 @@ import BrandLink from '@/components/BrandLink.astro'
 		}
 
 		&__label {
-			font-size: 0.8rem;
+			font-size: max(var(--fs-floor), 0.8rem);
 			letter-spacing: 0.26em;
 			padding-left: 0.25rem;
 			animation: rise 0.7s var(--ease-out) 0.12s backwards;
@@ -82,7 +83,7 @@ import BrandLink from '@/components/BrandLink.astro'
 			margin-top: 1rem;
 			padding: 0.7rem 1.1rem;
 			font-family: var(--font-mono);
-			font-size: 0.85rem;
+			font-size: max(var(--fs-floor), 0.85rem);
 			color: var(--color-text-muted);
 			background: color-mix(in srgb, var(--color-surface) 80%, transparent);
 			border: 1px solid var(--color-border);

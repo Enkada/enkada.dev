@@ -19,7 +19,13 @@ const { title, subtitle, backHref, backLabel } = Astro.props
 		<PageHeader title={title} subtitle={subtitle} backHref={backHref} backLabel={backLabel}>
 			<slot name="aux" slot="aux" />
 		</PageHeader>
-		<main class="page__body">
+		{/* tabindex="-1" so the skip link actually moves focus. Without it the
+		    fragment navigation only scrolls and nudges the sequential-focus
+		    starting point; `document.activeElement` stays on <body>, so any AT
+		    that follows system focus is still parked up in the header. Safe
+		    because the shared focus ring is :focus-visible-only (global.scss),
+		    so this draws no outline for a mouse user. */}
+		<main id="main" tabindex="-1" class="page__body">
 			<slot />
 		</main>
 	</div>

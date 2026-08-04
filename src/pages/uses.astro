@@ -150,7 +150,7 @@ const withIndex = groups.map((g) => ({
 		flex-wrap: wrap;
 		gap: 0.6rem;
 		font-family: var(--font-mono);
-		font-size: 0.72rem;
+		font-size: max(var(--fs-floor), 0.72rem);
 		letter-spacing: 0.04em;
 
 		&__seg {
@@ -195,7 +195,7 @@ const withIndex = groups.map((g) => ({
 
 		&__count {
 			font-family: var(--font-mono);
-			font-size: 0.7rem;
+			font-size: max(var(--fs-floor), 0.7rem);
 			color: var(--color-text-faint);
 		}
 
@@ -237,7 +237,7 @@ const withIndex = groups.map((g) => ({
 
 		&__key {
 			font-family: var(--font-mono);
-			font-size: 0.68rem;
+			font-size: max(var(--fs-floor), 0.68rem);
 			font-weight: 500;
 			text-transform: uppercase;
 			letter-spacing: 0.13em;
@@ -272,7 +272,7 @@ const withIndex = groups.map((g) => ({
 
 		&__note {
 			font-family: var(--font-mono);
-			font-size: 0.68rem;
+			font-size: max(var(--fs-floor), 0.68rem);
 			color: var(--color-text-muted);
 			letter-spacing: 0.02em;
 			white-space: nowrap;

@@ -37,7 +37,9 @@ import SocialLinks from './SocialLinks.astro'
 			flex-wrap: wrap;
 			align-items: center;
 			gap: 0.6em;
-			font-size: 0.8rem;
+			/* Overrides the `.label` size this element also carries, so it needs
+			   the same 12px floor (0.8rem is 11.2px at a 390px viewport). */
+			font-size: max(var(--fs-floor), 0.8rem);
 			letter-spacing: 0.26em;
 			padding-left: 0.25rem;
 		}

@@ -20,7 +20,43 @@ ErrorDocument 404 /404.html
 	# mod_dir, or DirectorySlash sends /uses to http://enkada.dev/uses/ first.
 	RewriteCond %{HTTPS} !=on
 	RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+	# ----- one canonical spelling: /fumo, never /fumo/ ----------------------
+	#
+	# `trailingSlash: 'never'` in astro.config.ts makes every href, every
+	# <link rel="canonical"> and the sitemap drop the slash. The build output is
+	# unchanged though — still fumo/index.html — so the two rules below are what
+	# actually make the unslashed URL work. They must stay in this order.
+	#
+	# 1. Anything arriving *with* a slash is redirected to the canonical form.
+	#    Old links, bookmarks and anything Google already indexed keep working,
+	#    and only one of the two spellings ever returns 200. The root is exempt:
+	#    "/" is not a trailing slash, it is the whole path.
+	RewriteCond %{REQUEST_URI} !^/$
+	RewriteRule ^(.+)/$ /$1 [R=301,L]
+
+	# 2. Serve /fumo from fumo/index.html by internal rewrite — no redirect, so
+	#    navigation costs one round trip. Guarded on the directory *and* its
+	#    index existing, so a directory without one falls through untouched.
+	#
+	#    [L] rather than [END] on purpose: [END] is Apache 2.4-only and a syntax
+	#    error would take the whole site down, and there is no way to test this
+	#    file locally. [L] restarts .htaccess processing against the rewritten
+	#    URI, which is harmless here — on that second pass the target is a file,
+	#    so `-d` fails and neither rule matches again.
+	RewriteCond %{REQUEST_FILENAME} -d
+	RewriteCond %{REQUEST_FILENAME}/index.html -f
+	RewriteRule ^(.+)$ /$1/index.html [L]
 </IfModule>
+
+# mod_dir's default is to 301 /fumo -> /fumo/, which would undo rule 2 above
+# before it ever ran. mod_rewrite gets there first, so this is belt-and-braces —
+# but it is also the rule that documents the intent.
+#
+# Turning DirectorySlash off can expose a directory's contents where it would
+# otherwise have redirected, so it is only safe alongside `Options -Indexes`
+# above: a directory request that misses rule 2 now returns 403, never a listing.
+DirectorySlash Off
 
 <IfModule mod_headers.c>
 	# Pages must revalidate so a fresh deploy shows up immediately
@@ -31,4 +67,39 @@ ErrorDocument 404 /404.html
 	# HSTS is scoped to the host, not the URL, so pinning it on the page
 	# responses covers the assets nginx serves without Apache's involvement.
 	Header always set Strict-Transport-Security "max-age=31536000"
+
+	# Everything below is scoped to the *response*, not the host, so unlike HSTS
+	# it only ever lands on what Apache serves — the HTML pages. That is where it
+	# matters: the /_astro/ files nginx hands out are static css/js/fonts/images
+	# with no document context of their own.
+	Header always set X-Content-Type-Options "nosniff"
+	Header always set Referrer-Policy "strict-origin-when-cross-origin"
+	Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+
+	# CSP, kept honest about what the site actually does:
+	#   script-src 'unsafe-inline' — index/404 ship `is:inline` scripts and the
+	#     homepage injects its JSON-LD through set:html.
+	#   script-src data:           — ClientRouter's doing, not ours. On every soft
+	#     navigation `runScripts()` appends `<script type="module"
+	#     src="data:application/javascript,">` whenever the last un-executed module
+	#     script in the swapped document is inline — which is every page here — and
+	#     awaits its load to keep the real inline module scripts in order. Blocking
+	#     it does not stop navigation (the CSP refusal fires `error`, which resolves
+	#     the same promise) but it does throw away that ordering guarantee and logs
+	#     two violations per click. 'unsafe-inline' does not cover it: that keyword
+	#     is about inline blocks, and this one has a `src`.
+	#   style-src 'unsafe-inline'  — components pass their accent through
+	#     `style="--hue: …"` attributes.
+	#   img-src data:              — the .backdrop grain is a data:image/svg+xml,
+	#     and the hero <picture>'s narrow-viewport source is a data:image/gif.
+	#   img-src *.vkuserphoto.ru   — /music hotlinks every album cover from VK's
+	#     CDN (sun9-N.vkuserphoto.ru, the shard rotates). Widen this if VK ever
+	#     starts redirecting those to a different host.
+	#   font-src data:             — NOT optional. Vite inlines any font subset
+	#     under its assetsInlineLimit, and two @font-face rules in the built CSS
+	#     ship as `src:url(data:font/woff2;base64,…)` — the JetBrains Mono
+	#     Variable face and a Hanken Grotesk subset. Without `data:` here the
+	#     whole mono typeface silently falls back to ui-monospace in production.
+	#   connect-src 'self'         — /music fetches its /_astro/songs.*.json.
+	Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.vkuserphoto.ru; font-src 'self' data:; connect-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'"
 </IfModule>

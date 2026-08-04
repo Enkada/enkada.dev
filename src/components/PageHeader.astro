@@ -69,7 +69,7 @@ const { title, subtitle, backHref, backLabel } = Astro.props
 		}
 
 		&__subtitle {
-			font-size: 0.78rem;
+			font-size: max(var(--fs-floor), 0.78rem);
 			letter-spacing: 0.24em;
 		}
 

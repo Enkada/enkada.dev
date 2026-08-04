@@ -34,9 +34,37 @@ const fullShots = await Promise.all(
 		getImage({ src: shot, width: Math.min(1920, shot.width), quality: 92, format: 'webp' })
 	)
 )
+
+/* Per-project link preview, so the six project URLs don't all unfurl as the
+   same site-wide card. jpeg rather than webp: Telegram and Discord are the
+   scrapers that matter here and webp support across them is uneven. The crop
+   is top-anchored to match how covers are framed everywhere else on the site
+   (`object-position: top center`).
+
+   Base hardcodes og:image:width/height at 1200x630, and Astro's sharp service
+   sets `withoutEnlargement` whenever `fit` is given — so a cover smaller than
+   1200x630 would silently produce a card that lies about its own size. Every
+   cover currently clears that bar; a smaller one would need upscaling first. */
+const ogCard = cover
+	? await getImage({
+			src: cover,
+			width: 1200,
+			height: 630,
+			fit: 'cover',
+			position: 'top',
+			quality: 85,
+			format: 'jpeg',
+		})
+	: null
 ---
 
-<Base title={`${title} · Enkada`} description={tagline} ogTitle={`${title} · ${tagline}`}>
+<Base
+	title={`${title} · Enkada`}
+	description={tagline}
+	ogTitle={`${title} · ${tagline}`}
+	ogImage={ogCard ? new URL(ogCard.src, Astro.site).href : undefined}
+	ogImageType={ogCard ? 'image/jpeg' : undefined}
+>
 	<PageShell
 		title={title}
 		subtitle={`${eraMeta.label} · ${year} · ${origin}`}
@@ -295,7 +323,7 @@ const fullShots = await Promise.all(
 			gap: 0.6rem;
 
 			dt {
-				font-size: 0.62rem;
+				font-size: max(var(--fs-floor), 0.62rem);
 				flex-shrink: 0;
 			}
 		}
@@ -323,7 +351,7 @@ const fullShots = await Promise.all(
 
 			&--status {
 				font-family: var(--font-mono);
-				font-size: 0.78rem;
+				font-size: max(var(--fs-floor), 0.78rem);
 				color: var(--color-accent);
 			}
 
@@ -351,7 +379,7 @@ const fullShots = await Promise.all(
 		   their labels, not by colour */
 		&__chip {
 			font-family: var(--font-mono);
-			font-size: 0.7rem;
+			font-size: max(var(--fs-floor), 0.7rem);
 			color: var(--color-text-muted);
 			border: 1px solid var(--color-border);
 			border-radius: 99px;
@@ -373,7 +401,7 @@ const fullShots = await Promise.all(
 			padding: 0.55rem 0.9rem;
 			border-radius: var(--radius-sm);
 			border: 1px solid var(--color-border-strong);
-			font-size: 0.85rem;
+			font-size: max(var(--fs-floor), 0.85rem);
 			font-weight: 500;
 			color: var(--color-text);
 			transition:
@@ -400,7 +428,7 @@ const fullShots = await Promise.all(
 
 		&__draft {
 			font-family: var(--font-mono);
-			font-size: 0.68rem;
+			font-size: max(var(--fs-floor), 0.68rem);
 			color: var(--color-text-faint);
 			text-align: center;
 		}
@@ -423,6 +451,9 @@ const fullShots = await Promise.all(
 			/* Section headings speak the site's label language */
 			h2 {
 				font: var(--label);
+				/* The shorthand still supplies family and line-height; only the size
+				   is re-stated, because max() cannot live inside the `font` shorthand. */
+				font-size: max(var(--fs-floor), 0.7rem);
 				font-weight: 500;
 				text-transform: uppercase;
 				letter-spacing: 0.22em;
@@ -449,7 +480,9 @@ const fullShots = await Promise.all(
 
 			code {
 				font-family: var(--font-mono);
-				font-size: 0.84em;
+				/* em, so it tracks the 0.98rem article body — which puts it under 12px
+				   on a phone without the floor */
+				font-size: max(var(--fs-floor), 0.84em);
 				background: var(--color-surface);
 				border: 1px solid var(--color-border);
 				border-radius: 0.3rem;
@@ -527,8 +560,13 @@ const fullShots = await Promise.all(
 			align-items: center;
 			gap: 0.5rem;
 			font-family: var(--font-mono);
-			font-size: 0.8rem;
+			font-size: max(var(--fs-floor), 0.8rem);
 			color: var(--color-text-muted);
+			/* One line of mono is only ~18px tall, short of the 24px minimum target
+			   size. The padding buys the height; the matching negative margin keeps
+			   the link sitting on the rule exactly where it did before. */
+			padding-block: 0.45rem;
+			margin-block: -0.45rem;
 			transition:
 				color 0.25s,
 				gap 0.25s var(--ease-out);
@@ -621,7 +659,7 @@ const fullShots = await Promise.all(
 			left: 50%;
 			translate: -50% 0;
 			font-family: var(--font-mono);
-			font-size: 0.75rem;
+			font-size: max(var(--fs-floor), 0.75rem);
 			color: var(--color-text-muted);
 		}
 	}

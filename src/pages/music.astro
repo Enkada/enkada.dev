@@ -36,7 +36,10 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 					placeholder="Search title or artist…"
 					aria-label="Search music"
 				/>
-				<span class="music__results label" hidden></span>
+				{/* Announces the match count. It stays in the accessibility tree at
+				    all times — emptied rather than hidden — because a live region
+				    that appears in the same frame as its text often goes unread. */}
+				<span class="music__results label" role="status"></span>
 			</div>
 
 			<p class="music__state music__state--error" hidden>Couldn't load the library.</p>
@@ -46,7 +49,10 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 				{
 					initial.map((song, i) => (
 						<li class="track">
-							<span class="track__num"><span class="track__num-pad">{splitTrackNum(i)[0]}</span>{splitTrackNum(i)[1]}</span>
+							{/* The pad is alignment filler at 35% opacity — meaningless to
+							    read out ("zero zero zero one") and exempt from the contrast
+							    floor only as long as it stays declared decoration. */}
+							<span class="track__num"><span class="track__num-pad" aria-hidden="true">{splitTrackNum(i)[0]}</span>{splitTrackNum(i)[1]}</span>
 							<div class="track__cover" style={`--hue: ${accentHue(song.id)}`}>
 								{song.cover ? (
 									<img src={song.cover} alt="" loading="lazy" decoding="async" />
@@ -67,8 +73,12 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 				}
 			</ol>
 
-			<div class="music__sentinel" aria-hidden="true">
-				<span class="music__loading-more label">Loading more…</span>
+			{/* The sentinel itself is the scroll trigger. The spinner text is
+			    decorative, but the endcap is real content, so `aria-hidden` sits
+			    on the loader alone rather than on the wrapper. */}
+			<div class="music__sentinel">
+				<span class="music__loading-more label" aria-hidden="true">Loading more…</span>
+				<p class="music__end" hidden>$ that's all of it</p>
 			</div>
 		</div>
 
@@ -101,6 +111,7 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 		const emptyState = root.querySelector<HTMLElement>('.music__state--empty')!
 		const sentinel = root.querySelector<HTMLElement>('.music__sentinel')!
 		const loadingMore = root.querySelector<HTMLElement>('.music__loading-more')!
+		const endMarker = root.querySelector<HTMLElement>('.music__end')!
 
 		let filtered: Song[] = []
 		let shown = BATCH
@@ -117,6 +128,8 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 			const [pad, rest] = splitTrackNum(index)
 			const padSpan = document.createElement('span')
 			padSpan.className = 'track__num-pad'
+			// Matches the SSR'd markup above — decorative, not read out.
+			padSpan.setAttribute('aria-hidden', 'true')
 			padSpan.textContent = pad
 			num.append(padSpan, rest)
 
@@ -175,15 +188,35 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 					)
 				: songsCache
 
-			results.hidden = !q
-			results.textContent = q ? `${filtered.length.toLocaleString('en-US')} found` : ''
+			announceCount(q ? `${filtered.length.toLocaleString('en-US')} found` : '')
 			emptyState.hidden = filtered.length > 0
+		}
+
+		/** `.music__results` is a live region and `input` fires per keystroke, so
+		    writing it inline would queue one polite announcement per letter —
+		    typing "yoasobi" reads seven running counts over the top of the
+		    character echo. Filtering and rendering stay synchronous; only the
+		    count text waits for a pause, which is also when it is worth saying. */
+		let announceTimer = 0
+		function announceCount(text: string) {
+			clearTimeout(announceTimer)
+			announceTimer = window.setTimeout(() => {
+				results.textContent = text
+			}, 400)
+		}
+
+		/** Loader and endcap are mutually exclusive. The endcap stays down while
+		    the list is empty, because `.music__state--empty` already says so. */
+		function syncSentinel() {
+			const done = list.children.length >= filtered.length
+			loadingMore.hidden = done
+			endMarker.hidden = !done || list.children.length === 0
 		}
 
 		/** Full re-render of the visible window (query changed or reset). */
 		function renderList() {
 			list.replaceChildren(...filtered.slice(0, shown).map(renderTrack))
-			loadingMore.hidden = shown >= filtered.length
+			syncSentinel()
 		}
 
 		/** Append the next batch without touching already-rendered rows. */
@@ -191,7 +224,7 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 			const from = list.children.length
 			shown = from + BATCH
 			list.append(...filtered.slice(from, shown).map((song, i) => renderTrack(song, from + i)))
-			loadingMore.hidden = shown >= filtered.length
+			syncSentinel()
 		}
 
 		async function load() {
@@ -202,6 +235,9 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 				songsCache = (await res.json()) as Song[]
 			} catch {
 				errorState.hidden = false
+				// Nothing further is coming, so retire the loader — but don't claim
+				// the end of a library that never arrived, so no endcap either.
+				loadingMore.hidden = true
 			}
 		}
 
@@ -215,7 +251,7 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 				shown = BATCH
 				renderList()
 			} else {
-				loadingMore.hidden = shown >= filtered.length
+				syncSentinel()
 			}
 		})
 
@@ -247,6 +283,8 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 		return () => {
 			controller.abort()
 			observer.disconnect()
+			// A pending write would land on the next page's DOM node otherwise.
+			clearTimeout(announceTimer)
 		}
 	}
 </script>
@@ -264,7 +302,7 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 			font-weight: 600;
 		}
 		&__unit {
-			font-size: 0.65rem;
+			font-size: max(var(--fs-floor), 0.65rem);
 		}
 		&__sep {
 			color: var(--color-border-strong);
@@ -285,8 +323,14 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 			align-items: center;
 			gap: 0.75rem;
 			padding: 0.4rem 0.4rem 0.4rem 1rem;
-			background: color-mix(in srgb, var(--color-surface) 80%, transparent);
-			backdrop-filter: blur(12px);
+			/* Opaque, not glass. The bar sticks over the scrolling list and the
+			   2.75rem cover thumbnails pass directly under the placeholder, so a
+			   translucent surface let arbitrary album art set the contrast: the
+			   --color-text-faint placeholder measured 3.59:1 over a mid-grey cover
+			   and 2.45:1 over a light one. Even 98% surface only reaches 4.39:1 —
+			   nothing short of opaque holds the 4.5:1 the tokens are pinned to.
+			   `backdrop-filter` went with it: it has nothing left to blur. */
+			background: var(--color-surface);
 			border: 1px solid var(--color-border);
 			border-radius: 99px;
 		}
@@ -318,6 +362,12 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 		&__results {
 			padding-right: 0.75rem;
 			white-space: nowrap;
+
+			/* Never `hidden` (see the live-region note in the markup), so it has
+			   to collapse its own gutter when there is no count to show. */
+			&:empty {
+				padding-right: 0;
+			}
 		}
 
 		&__state {
@@ -340,6 +390,12 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 			display: grid;
 			place-items: center;
 			min-height: 2.5rem;
+		}
+
+		&__end {
+			font-family: var(--font-mono);
+			font-size: max(var(--fs-floor), 0.78rem);
+			color: var(--color-text-faint);
 		}
 	}
 
@@ -366,7 +422,7 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 
 		&__num {
 			font-family: var(--font-mono);
-			font-size: 0.8rem;
+			font-size: max(var(--fs-floor), 0.8rem);
 			color: var(--color-text-faint);
 			text-align: right;
 			font-variant-numeric: tabular-nums;
@@ -425,7 +481,7 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 		}
 
 		&__subtitle {
-			font-size: 0.75rem;
+			font-size: max(var(--fs-floor), 0.75rem);
 			color: var(--color-text-faint);
 			white-space: nowrap;
 			overflow: hidden;
@@ -435,7 +491,7 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 
 		&__artist {
 			color: var(--color-text-muted);
-			font-size: 0.8rem;
+			font-size: max(var(--fs-floor), 0.8rem);
 			white-space: nowrap;
 			overflow: hidden;
 			text-overflow: ellipsis;
@@ -443,7 +499,7 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 
 		&__time {
 			font-family: var(--font-mono);
-			font-size: 0.8rem;
+			font-size: max(var(--fs-floor), 0.8rem);
 			color: var(--color-text-muted);
 			font-variant-numeric: tabular-nums;
 		}
@@ -451,7 +507,11 @@ const totalHours = Math.round(songs.reduce((sum, s) => sum + s.duration, 0) / 36
 
 	@media (width < 640px) {
 		.track {
-			grid-template-columns: 2.1rem auto minmax(0, 1fr) auto;
+			/* The number column is sized for a 4-digit tabular mono figure. Once
+			   `--fs-floor` pins that figure at 12px the old 2.1rem (~29px at a
+			   390px viewport) is a hair under the ~29px "0001" needs, so it wraps;
+			   2.4rem keeps a margin for wider fallback monospace metrics too. */
+			grid-template-columns: 2.4rem auto minmax(0, 1fr) auto;
 			gap: 0.75rem;
 		}
 	}
