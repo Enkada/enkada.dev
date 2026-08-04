@@ -39,7 +39,12 @@ const ogImageAlt = ogImageProp ? ogTitle : 'Enkada — software engineer'
 		<link rel="icon" type="image/png" sizes="32x32" href="/icon.png" />
 		<!-- iOS ignores rel=icon; without this a home-screen bookmark gets a page screenshot -->
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-		<link rel="manifest" href="/site.webmanifest" />
+		<!-- manifest.json, not the conventional site.webmanifest: nginx serves this
+		     file directly (see public/.htaccess for the split) and its mime.types has
+		     no entry for .webmanifest, so that name goes out as
+		     application/octet-stream. A .json extension gets application/json, which
+		     browsers accept for a manifest. Renaming it back breaks the MIME type. -->
+		<link rel="manifest" href="/manifest.json" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="color-scheme" content="dark" />
