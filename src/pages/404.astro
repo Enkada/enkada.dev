@@ -1,121 +1,31 @@
 ---
-import Base from '@/layouts/Base.astro'
-import Aside from '@/components/Aside.astro'
-import BrandLink from '@/components/BrandLink.astro'
+import Layout from '../layouts/Layout.astro'
+import Icon from '../components/Icon.astro'
 ---
 
-<Base title="404 · Enkada" description="Page not found.">
-	<div class="notfound">
-		<Aside variant="ambient" />
-
-		<header class="notfound__bar">
-			<BrandLink />
-		</header>
-
-		{/* tabindex="-1" — see the note in PageShell.astro */}
-		<main id="main" tabindex="-1" class="notfound__main">
-			<h1 class="notfound__code">404</h1>
-			<p class="notfound__label label">page not found</p>
-			<p class="notfound__term">
-				<span class="notfound__method">GET</span>
-				<span class="notfound__path" data-notfound-path>/…</span>
-				<span class="notfound__result">→ 404 · not found</span>
-			</p>
-			<a class="notfound__home" href="/">Back home</a>
-		</main>
-	</div>
-
-	{/* Echo the path that actually missed — the one dynamic thing on the page */}
-	<script is:inline data-astro-rerun>
-		const pathEl = document.querySelector('[data-notfound-path]')
-		if (pathEl) pathEl.textContent = location.pathname
-	</script>
-</Base>
-
-<style lang="scss" is:global>
-	.notfound {
-		display: flex;
-		flex-direction: column;
-		min-height: 100dvh;
-		padding: var(--page-pad);
-
-		/* The ambient Sara, dialed up from her usual 0.14 so she reads as this
-		   page's figure rather than a faint backdrop */
-		.aside--ambient {
-			opacity: 0.28;
-		}
-
-		&__bar {
-			animation: rise 0.7s var(--ease-out) backwards;
-		}
-
-		&__main {
-			flex: 1;
-			display: flex;
-			flex-direction: column;
-			justify-content: center;
-			align-items: flex-start;
-			gap: 1.5rem;
-			padding-bottom: 8vh;
-		}
-
-		&__code {
-			font-size: clamp(6rem, 24vh, 16rem);
-			font-weight: 800;
-			line-height: 0.82;
-			letter-spacing: -0.04em;
-			color: var(--color-accent);
-			text-shadow: 0 0 60px var(--color-accent-glow);
-			animation: rise 0.85s var(--ease-out) backwards;
-		}
-
-		&__label {
-			font-size: max(var(--fs-floor), 0.8rem);
-			letter-spacing: 0.26em;
-			padding-left: 0.25rem;
-			animation: rise 0.7s var(--ease-out) 0.12s backwards;
-		}
-
-		&__term {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 0.6em;
-			margin-top: 1rem;
-			padding: 0.7rem 1.1rem;
-			font-family: var(--font-mono);
-			font-size: max(var(--fs-floor), 0.85rem);
-			color: var(--color-text-muted);
-			background: color-mix(in srgb, var(--color-surface) 80%, transparent);
-			border: 1px solid var(--color-border);
-			border-radius: var(--radius-sm);
-			animation: rise 0.7s var(--ease-out) 0.2s backwards;
-		}
-
-		&__method {
-			color: var(--color-accent-soft);
-		}
-
-		&__path {
-			color: var(--color-text-title);
-			word-break: break-all;
-		}
-
-		&__home {
-			margin-top: 1.25rem;
-			padding: 0.65rem 1.4rem;
-			font-weight: 500;
-			color: var(--color-bg-deep);
-			background: var(--color-accent);
-			border-radius: 99px;
-			transition:
-				transform 0.25s var(--ease-out),
-				box-shadow 0.25s;
-			animation: rise 0.7s var(--ease-out) 0.28s backwards;
-
-			&:hover {
-				transform: translateY(-2px);
-				box-shadow: 0 10px 30px -10px var(--color-accent-glow);
-			}
-		}
-	}
+<Layout noindex title="Page not found" description="That page doesn’t exist on enkada.dev.">
+  <main class="wrap">
+    <img src="/thumb/fumo-cirno.webp" alt="Cirno" width="160" height="160" />
+    <h1>Page not found</h1>
+    <a href="/">
+      <Icon name="back" size={20} /> Back home
+    </a>
+  </main>
+</Layout>
+<style>
+  main {
+    display: grid;
+    place-items: center;
+    gap: 2rem;
+    align-content: center;
+    min-height: 80svh;
+    text-align: center;
+    padding: 2rem 0;
+  }
+  main a {
+    display: flex;
+    align-items: center;
+    gap: 0.7em;
+    color: var(--accent);
+  }
 </style>

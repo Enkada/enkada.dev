@@ -1,29 +1,14 @@
 {
-	"name": "Enkada",
-	"short_name": "Enkada",
-	"start_url": "/",
-	"scope": "/",
-	"display": "standalone",
-	"background_color": "#0a0f0d",
-	"theme_color": "#0a0f0d",
-	"icons": [
-		{
-			"src": "/icon.png",
-			"sizes": "32x32",
-			"type": "image/png",
-			"purpose": "any"
-		},
-		{
-			"src": "/apple-touch-icon.png",
-			"sizes": "180x180",
-			"type": "image/png",
-			"purpose": "any"
-		},
-		{
-			"src": "/icon-maskable.png",
-			"sizes": "512x512",
-			"type": "image/png",
-			"purpose": "maskable"
-		}
-	]
+  "name": "Enkada",
+  "short_name": "Enkada",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#020e13",
+  "theme_color": "#041116",
+  "icons": [
+    { "src": "/icon.png", "sizes": "32x32", "type": "image/png" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }

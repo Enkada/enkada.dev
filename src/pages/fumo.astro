@@ -1,354 +1,214 @@
 ---
-import { Image } from 'astro:assets'
-import Base from '@/layouts/Base.astro'
-import PageShell from '@/components/PageShell.astro'
-import { fumos } from '@/data/fumos'
+import Layout from '../layouts/Layout.astro'
+import Icon from '../components/Icon.astro'
+import { fumos } from '../data/fumos'
+import '../styles/fumos.css'
 
-const images = import.meta.glob<{ default: ImageMetadata }>('../assets/fumo/*.png', {
-	eager: true,
-})
-
-function imageFor(id: string): ImageMetadata {
-	const entry = Object.entries(images).find(([path]) => path.endsWith(`/${id}.png`))
-	if (!entry) throw new Error(`Missing fumo image: ${id}.png`)
-	return entry[1].default
-}
-
-const ownedCount = fumos.filter((f) => f.isObtained).length
-
-const filters = [
-	{ id: 'all', label: 'All', count: fumos.length },
-	{ id: 'owned', label: 'Owned', count: ownedCount },
-	{ id: 'want', label: 'Wishlist', count: fumos.length - ownedCount },
-]
+const owned = fumos.filter((f) => f.owned).length
+const counts = { All: fumos.length, Owned: owned, Wishlist: fumos.length - owned }
 ---
 
-<Base
-	title="Fumo · Enkada"
-	description={`Touhou fumo plushies — ${ownedCount} owned, ${fumos.length - ownedCount} still on the wishlist.`}
+<Layout
+  title="Fumos"
+  description="My Touhou Fumo collection and wishlist, with a photograph of each plush."
 >
-	<PageShell title="Fumo" subtitle={`Touhou plushies · ${ownedCount} of ${fumos.length} owned`}>
-		{/* Toggle filters over one grid, not tabs: there is no panel per button,
-		    so they are pressed-state buttons inside a labelled group. */}
-		<div class="seg" slot="aux" role="group" aria-label="Filter fumos">
-			{
-				filters.map((f) => (
-					<button
-						class:list={['seg__btn', { 'seg__btn--active': f.id === 'all' }]}
-						type="button"
-						aria-pressed={f.id === 'all' ? 'true' : 'false'}
-						data-filter={f.id}
-					>
-						{f.label}
-						<span class="seg__count">{f.count}</span>
-					</button>
-				))
-			}
-		</div>
+  <main class="wrap collection">
+    <header>
+      <div class="intro">
+        <h1>Fumos</h1>
+        <p>Touhou plushies I own and the ones I’m looking for.</p>
+      </div>
+      <div class="filters" role="group" aria-label="Filter Fumos" hidden>
+        {Object.entries(counts).map(([label, count]) => (
+          <button data-filter={label} aria-pressed={label === 'All'}>
+            {label} <span>{count}</span>
+          </button>
+        ))}
+      </div>
+    </header>
+    <ul class="shelf">
+      {fumos.map(({ id, name, color, owned }) => {
+        const status = owned ? 'Owned' : 'Wishlist'
+        return (
+          <li style={`--tint:${color}`}>
+            <a
+              href={`/fumos/${id}.png`}
+              data-astro-reload
+              data-astro-prefetch="false"
+              data-fumo={name}
+              data-status={status}
+            >
+              <div class="photo">
+                <img
+                  src={`/thumb/fumo-${id}.webp`}
+                  width="400"
+                  height="400"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  fetchpriority="low"
+                />
+                <span class="magnify">
+                  <Icon name="magnify" size={18} />
+                </span>
+              </div>
+              <span class="plush-name">{name}</span>
+              <span class="badge">
+                <Icon name={owned ? 'check' : 'heart'} size={15} />
+                {status}
+              </span>
+            </a>
+          </li>
+        )
+      })}
+    </ul>
+    <dialog class="viewer" aria-labelledby="fumo-name">
+      <div class="lightbox">
+        <div class="viewer-bar">
+          <span class="badge"></span>
+          <button type="button" class="dismiss" aria-label="Close">
+            <Icon name="close" />
+          </button>
+        </div>
+        <div class="view">
+          <button class="prev" aria-label="Previous Fumo">
+            <Icon name="back" />
+          </button>
+          <div>
+            <img class="enlarged" alt="" width="730" height="730" />
+          </div>
+          <button class="next" aria-label="Next Fumo">
+            <Icon name="right" />
+          </button>
+        </div>
+        <div class="details">
+          <h2 id="fumo-name" aria-live="polite"></h2>
+          <button class="copy" type="button">
+            <Icon name="copy" size={17} />
+            <span role="status">Copy name</span>
+          </button>
+        </div>
+      </div>
+    </dialog>
+  </main>
+  <script>
+    import { fullImage } from '../lib/fullImage'
 
-		{/* Filtering only hides cards, which is silent to a screen reader. This
-		    carries the resulting count. It ships with the initial count already in
-		    it — a live region inserted in the same frame as its text often goes
-		    unread — so only the text ever changes. */}
-		<p class="fumo-status" role="status" aria-live="polite">{fumos.length} fumos shown</p>
+    function bindCollection() {
+      const filters = document.querySelector<HTMLElement>('.collection .filters')
+      if (!filters) return
+      const list = [...document.querySelectorAll<HTMLAnchorElement>('[data-fumo]')]
+      const viewer = document.querySelector<HTMLDialogElement>('.viewer')!
+      const enlarged = viewer.querySelector<HTMLImageElement>('.enlarged')!
+      const title = viewer.querySelector<HTMLElement>('#fumo-name')!
+      const copy = viewer.querySelector<HTMLButtonElement>('.copy')!
+      const label = copy.querySelector('span')!
+      let visible = list
+      let current = 0
+      let timer: number
+      filters.hidden = false
+      // Keep the shelf selection with this visit, including Astro's scroll state.
+      // A fresh link from Home should still show the whole collection.
+      const buttons = [...filters.querySelectorAll('button')]
+      function select(button: HTMLButtonElement) {
+        for (const option of buttons) option.setAttribute('aria-pressed', String(button === option))
+        visible = list.filter((a) => {
+          const match = button.dataset.filter === 'All' || a.dataset.status === button.dataset.filter
+          a.parentElement!.hidden = !match
+          return match
+        })
+      }
+      for (const button of buttons) {
+        if (button.dataset.filter === history.state?.fumoFilter) select(button)
+        button.addEventListener('click', () => {
+          if (button.getAttribute('aria-pressed') === 'true') return
+          select(button)
+          history.replaceState({ ...history.state, fumoFilter: button.dataset.filter }, '')
+        })
+      }
+      function show(index: number) {
+        current = (index + visible.length) % visible.length
+        const a = visible[current]
+        title.textContent = a.dataset.fumo!
+        fullImage(enlarged, a, title.textContent)
+        viewer.dataset.status = a.dataset.status
+        viewer.style.setProperty('--tint', a.parentElement!.style.getPropertyValue('--tint'))
+        viewer.querySelector('.badge')!.replaceWith(a.querySelector('.badge')!.cloneNode(true))
+        label.textContent = 'Copy name'
+      }
+      for (const a of list) {
+        a.addEventListener('click', (e) => {
+          if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
+          e.preventDefault()
+          show(visible.indexOf(a))
+          a.focus({ preventScroll: true })
+          viewer.showModal()
+        })
+      }
+      viewer.querySelector('.dismiss')!.addEventListener('click', () => viewer.close())
+      viewer.querySelector('.prev')!.addEventListener('click', () => show(current - 1))
+      viewer.querySelector('.next')!.addEventListener('click', () => show(current + 1))
+      viewer.addEventListener('click', (e) => {
+        if (e.target === viewer) viewer.close()
+      })
+      viewer.addEventListener('keydown', (e) => {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+        if (e.key === 'ArrowRight') show(current + 1)
+        if (e.key === 'ArrowLeft') show(current - 1)
+      })
+      let start: Touch | undefined
+      viewer.addEventListener(
+        'touchstart',
+        (e) => {
+          start = e.target === enlarged && e.touches.length === 1 ? e.touches[0] : undefined
+        },
+        { passive: true },
+      )
+      enlarged.addEventListener('touchcancel', () => {
+        start = undefined
+      })
+      enlarged.addEventListener('touchend', (e) => {
+        const from = start
+        start = undefined
+        const to = e.changedTouches[0]
+        if (!from || e.touches.length || to.identifier !== from.identifier) return
+        const dx = to.clientX - from.clientX
+        const dy = to.clientY - from.clientY
+        if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.5) show(current + (dx > 0 ? -1 : 1))
+      })
+      copy.addEventListener('click', async () => {
+        const name = title.textContent!
+        clearTimeout(timer)
+        try {
+          await navigator.clipboard.writeText(name)
+          if (title.textContent === name) label.textContent = 'Copied'
+        } catch {
+          if (!viewer.open || title.textContent !== name) return
+          const range = document.createRange()
+          range.selectNodeContents(title)
+          window.getSelection()?.removeAllRanges()
+          window.getSelection()?.addRange(range)
+          label.textContent = 'Name selected'
+        }
+        timer = window.setTimeout(() => {
+          label.textContent = 'Copy name'
+        }, 1800)
+      })
+    }
 
-		<ul class="fumo-grid">
-			{
-				fumos.map((fumo) => {
-					const img = imageFor(fumo.id)
-					return (
-						<li
-							class:list={['fumo', { 'fumo--want': !fumo.isObtained }]}
-							style={`--c: ${fumo.color}`}
-							data-id={fumo.id}
-							data-obtained={fumo.isObtained ? 'true' : 'false'}
-						>
-							<div class="fumo__stage">
-								<Image
-									class="fumo__img"
-									src={img}
-									format="webp"
-									alt={fumo.fullName}
-									loading="lazy"
-								/>
-								<span class="fumo__tag label">{fumo.isObtained ? 'Owned' : 'Want'}</span>
-							</div>
-							<div class="fumo__info">
-								<span class="fumo__name">{fumo.shortName}</span>
-								<span class="fumo__full">{fumo.fullName}</span>
-							</div>
-						</li>
-					)
-				})
-			}
-		</ul>
-	</PageShell>
-</Base>
+    // Reveal the filters before the incoming page is captured for the fade.
+    bindCollection()
+    document.addEventListener('astro:after-swap', bindCollection)
+  </script>
+</Layout>
 
-<script>
-	type Filter = 'all' | 'owned' | 'want'
-
-	document.addEventListener('astro:page-load', () => {
-		const grid = document.querySelector<HTMLElement>('.fumo-grid')
-		if (!grid) return
-
-		const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.seg__btn'))
-		const cards = Array.from(grid.querySelectorAll<HTMLElement>('.fumo'))
-		const status = document.querySelector<HTMLElement>('.fumo-status')
-
-		function apply(filter: Filter) {
-			let shown = 0
-			for (const card of cards) {
-				const obtained = card.dataset.obtained === 'true'
-				const hide = filter === 'owned' ? !obtained : filter === 'want' ? obtained : false
-				card.hidden = hide
-				if (!hide) shown++
-			}
-			for (const btn of buttons) {
-				const active = btn.dataset.filter === filter
-				btn.classList.toggle('seg__btn--active', active)
-				btn.setAttribute('aria-pressed', String(active))
-			}
-			// Runs inside the view-transition callback on the path below, which is
-			// still a plain synchronous DOM write — the text lands exactly once.
-			if (status) status.textContent = `${shown} fumo${shown === 1 ? '' : 's'} shown`
-		}
-
-		for (const btn of buttons) {
-			btn.addEventListener('click', () => {
-				const filter = (btn.dataset.filter ?? 'all') as Filter
-				if (!document.startViewTransition) {
-					apply(filter)
-					return
-				}
-				// Name each card for the duration of the transition so the grid
-				// morphs FLIP-style: survivors glide, entries/exits fade.
-				for (const card of cards) card.style.viewTransitionName = `fumo-${card.dataset.id}`
-				const transition = document.startViewTransition(() => apply(filter))
-				transition.finished.finally(() => {
-					for (const card of cards) card.style.viewTransitionName = ''
-				})
-			})
-		}
-	})
-</script>
-
-<style lang="scss" is:global>
-	/* Segmented filter control */
-	.seg {
-		display: inline-flex;
-		padding: 0.3rem;
-		gap: 0.2rem;
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
-		border-radius: 99px;
-
-		&__btn {
-			display: inline-flex;
-			align-items: center;
-			gap: 0.5rem;
-			padding: 0.45rem 0.95rem;
-			border-radius: 99px;
-			font-size: max(var(--fs-floor), 0.85rem);
-			font-weight: 500;
-			color: var(--color-text-muted);
-			transition:
-				color 0.2s,
-				background 0.25s;
-
-			&:hover {
-				color: var(--color-text);
-			}
-
-			&--active {
-				background: var(--color-accent);
-				color: var(--color-bg-deep);
-			}
-		}
-
-		/* Subordinate to the label beside it, but via a token rather than
-		   `opacity`: compositing --color-text-muted at 70% over --color-surface
-		   lands on 3.49:1, and these counts are the numbers the page subtitle
-		   ("11 of 16 owned") refers to. --color-text-faint is the dimmest tone
-		   that still clears 4.5:1 on surface. */
-		&__count {
-			font-family: var(--font-mono);
-			font-size: max(var(--fs-floor), 0.72rem);
-			color: var(--color-text-faint);
-		}
-
-		/* Hover and the active pill both restyle the whole button; the count
-		   rides along rather than staying dim against the accent fill. */
-		&__btn:hover &__count,
-		&__btn--active &__count {
-			color: inherit;
-		}
-	}
-
-	/* Live region for the filter result count — clipped rather than hidden so it
-	   keeps being announced, and out of flow so it adds no gap to the aux row. */
-	.fumo-status {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		white-space: nowrap;
-		clip-path: inset(50%);
-	}
-
-	.fumo-grid {
-		list-style: none;
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(clamp(8rem, 18vw, 12rem), 1fr));
-		gap: clamp(0.8rem, 1.5vw, 1.4rem);
-	}
-
-	.fumo {
-		--c: hsl(160 40% 50%);
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		gap: 0.85rem;
-		padding: 1rem;
-		border-radius: var(--radius);
-		background:
-			radial-gradient(110% 80% at 50% 0%, color-mix(in srgb, var(--c) 16%, transparent), transparent 70%),
-			var(--color-surface);
-		border: 1px solid var(--color-border);
-		transition:
-			transform 0.4s var(--ease-out),
-			border-color 0.3s,
-			box-shadow 0.4s var(--ease-out);
-
-		/* Staggered entrance pop */
-		animation: fumo-pop-in 0.35s var(--ease-out) backwards;
-		@for $i from 1 through 24 {
-			&:nth-child(#{$i}) {
-				animation-delay: $i * 0.03s;
-			}
-		}
-
-		&[hidden] {
-			display: none;
-		}
-
-		&__stage {
-			position: relative;
-			display: grid;
-			place-items: center;
-			aspect-ratio: 1;
-			border-radius: var(--radius-sm);
-
-			&::before {
-				content: '';
-				position: absolute;
-				inset: 12% 12% 4%;
-				border-radius: 50%;
-				background: radial-gradient(circle, color-mix(in srgb, var(--c) 45%, transparent), transparent 70%);
-				filter: blur(14px);
-				opacity: 0.6;
-				transition: opacity 0.4s;
-			}
-		}
-
-		&__img {
-			position: relative;
-			width: 86%;
-			height: 86%;
-			object-fit: contain;
-			filter: drop-shadow(0 10px 18px hsl(0 0% 0% / 0.45));
-			transition:
-				transform 0.45s var(--ease-out),
-				filter 0.45s,
-				opacity 0.45s;
-		}
-
-		&__tag {
-			position: absolute;
-			top: 0;
-			right: 0;
-			padding: 0.3rem 0.55rem;
-			font-size: max(var(--fs-floor), 0.6rem);
-			letter-spacing: 0.18em;
-			border-radius: 99px;
-			background: color-mix(in srgb, var(--c) 22%, var(--color-bg));
-			border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
-			color: color-mix(in srgb, var(--c) 75%, white);
-
-			/* The floor lifts this chip from 8.4px to 12px on a phone, which would
-			   push it across ~46% of the square stage and onto the plushie's head.
-			   Tighter tracking and padding hold the badge near its old footprint
-			   while the glyphs get their minimum size. */
-			@media (width < 1100px) {
-				padding: 0.25rem 0.45rem;
-				letter-spacing: 0.12em;
-			}
-		}
-
-		&__info {
-			display: flex;
-			flex-direction: column;
-			gap: 0.15rem;
-		}
-
-		&__name {
-			font-family: var(--font-display);
-			font-weight: 700;
-			font-size: 1.15rem;
-			color: var(--color-text-title);
-		}
-
-		&__full {
-			font-size: max(var(--fs-floor), 0.75rem);
-			color: var(--color-text-muted);
-			white-space: nowrap;
-			overflow: hidden;
-			text-overflow: ellipsis;
-		}
-
-		&:hover {
-			transform: translateY(-5px);
-			border-color: color-mix(in srgb, var(--c) 55%, transparent);
-			box-shadow: 0 20px 45px -25px color-mix(in srgb, var(--c) 80%, black);
-
-			.fumo__img {
-				transform: scale(1.07) translateY(-3px);
-			}
-			.fumo__stage::before {
-				opacity: 1;
-			}
-		}
-
-		/* Wishlist — desaturated, dashed, awaiting acquisition */
-		&--want {
-			.fumo__img {
-				filter: grayscale(0.85) brightness(0.7) drop-shadow(0 10px 18px hsl(0 0% 0% / 0.45));
-				opacity: 0.45;
-			}
-			.fumo__stage::before {
-				opacity: 0.2;
-			}
-			.fumo__tag {
-				background: transparent;
-				border-style: dashed;
-				color: var(--color-text-muted);
-			}
-
-			&:hover .fumo__img {
-				filter: grayscale(0) brightness(1) drop-shadow(0 10px 18px hsl(0 0% 0% / 0.45));
-				opacity: 1;
-			}
-		}
-	}
-
-	@keyframes fumo-pop-in {
-		from {
-			opacity: 0;
-			transform: scale(0.9) translateY(8px);
-		}
-		to {
-			opacity: 1;
-			transform: none;
-		}
-	}
+<style>
+  /* On small screens the filters occupy a separate row. Keep its space
+     during module download so the first row of photos stays put. */
+  @media (scripting: enabled) {
+    .filters[hidden] {
+      display: flex !important;
+      visibility: hidden;
+    }
+  }
 </style>

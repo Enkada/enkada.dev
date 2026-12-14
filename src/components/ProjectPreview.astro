@@ -1,0 +1,166 @@
+---
+import type { Project } from '../data/projects'
+import Icon from './Icon.astro'
+
+interface Props {
+  project: Project
+}
+const { project } = Astro.props
+const { slug, preview, screens } = project
+const portrait = slug === 'tg-ai-userbot'
+---
+
+<div class:list={['preview', { portrait }]} style={`--wash:url("${preview.src}")`}>
+  <div class="frame">
+    <img
+      src={preview.src}
+      width={preview.width}
+      height={preview.height}
+      alt={portrait ? preview.alt : ''}
+      loading="lazy"
+      fetchpriority="low"
+    />
+  </div>
+  {portrait ? (
+    <div class="contact" aria-hidden="true">
+      <Icon name="telegram" size={28} />
+      <div>
+        Sara
+        <span class="typing">
+          typing<i></i>
+          <i></i>
+          <i></i>
+        </span>
+      </div>
+    </div>
+  ) : (
+    <span class="caption">
+      {preview.alt}
+      {screens && <Icon name="expand" size={18} />}
+    </span>
+  )}
+</div>
+<style>
+  .preview {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    justify-items: center;
+    height: 100%;
+    background: var(--panel);
+    border-radius: clamp(14px, 1.8vw, 30px);
+    overflow: clip;
+  }
+  .preview::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--rule);
+    pointer-events: none;
+  }
+  .preview:not(.portrait)::before {
+    content: '';
+    position: absolute;
+    inset: -12%;
+    z-index: -1;
+    background: var(--wash) center / cover;
+    filter: blur(26px);
+    opacity: 0.2;
+  }
+  .frame {
+    display: grid;
+    place-items: center;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    padding: 6% 6% 0;
+    width: 100%;
+    min-height: 0;
+  }
+  .frame img {
+    width: auto;
+    max-height: 100%;
+    border-radius: 0.5rem;
+    box-shadow:
+      0 0 0 1px #e3fff11c,
+      0 13px 35px #01060a45;
+  }
+  .caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.2rem;
+    padding: 4.5% 6%;
+    width: 100%;
+    color: #e9f4f1;
+    font-weight: 580;
+    font-size: clamp(0.85rem, 1.1vw, 1.1rem);
+  }
+  .caption :global(svg) {
+    flex-shrink: 0;
+  }
+  .portrait .frame {
+    grid-row: 1 / -1;
+    padding: 0;
+  }
+  .portrait img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 32%;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .contact {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    padding: 15% 7% 7%;
+    background: linear-gradient(transparent, #021111cc);
+    font-size: clamp(1.05rem, 1.7vw, 1.65rem);
+    font-weight: 680;
+    letter-spacing: -0.03em;
+    line-height: 1.25;
+  }
+  .contact :global(svg) {
+    color: var(--accent);
+    width: 1.9em;
+    height: 1.9em;
+  }
+  .typing {
+    display: flex;
+    align-items: baseline;
+    color: var(--accent);
+    font-weight: 550;
+    letter-spacing: 0;
+    font-size: max(0.8rem, 0.68em);
+  }
+  i {
+    width: 0.16em;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background-color: currentColor;
+    margin-left: 0.14em;
+    animation: typing 1.4s ease 3;
+  }
+  i:nth-child(2) {
+    animation-delay: 0.14s;
+  }
+  i:nth-child(3) {
+    animation-delay: 0.28s;
+  }
+  @keyframes typing {
+    0%,
+    46%,
+    100% {
+      opacity: 0.6;
+      translate: 0 0;
+    }
+    23% {
+      opacity: 1;
+      translate: 0 -0.22em;
+    }
+  }
+</style>

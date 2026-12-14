@@ -1,0 +1,122 @@
+<div class="city" transition:persist="city">
+  <div class="exposure">
+    <picture>
+      <source media="(max-width: 760px)" type="image/avif" srcset="/thumb/phone.avif" />
+      <source media="(max-width: 760px)" srcset="/city/phone.webp" />
+      <img
+        alt="A commuter train passes Sara’s café on a rainy night"
+        fetchpriority="high"
+        src="/city/canal.webp"
+        width="2560"
+        height="1440"
+      />
+    </picture>
+    <video
+      tabindex="-1"
+      loop
+      muted
+      playsinline
+      preload="none"
+      aria-hidden="true"
+      disablepictureinpicture
+    ></video>
+    <div class="showers" aria-hidden="true"></div>
+  </div>
+  <button data-motion hidden type="button" aria-label="Play animation">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+      <path
+        class="play"
+        d="M5 2.8a.8.8 0 0 1 1.23-.67l11.3 7.2a.8.8 0 0 1 0 1.34l-11.3 7.2A.8.8 0 0 1 5 17.2Z"
+      />
+      <path class="pause" d="M4 3h4.2v14H4zm7.8 0H16v14h-4.2z" />
+    </svg>
+  </button>
+</div>
+
+<script>
+  const stage = document.querySelector<HTMLElement>('.city')!
+  const film = stage.querySelector('video')!
+  const control = stage.querySelector('button')!
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  const data = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } })
+    .connection
+  const limitData = () =>
+    data?.saveData || data?.effectiveType === '2g' || data?.effectiveType === 'slow-2g'
+  const mp4 = film.canPlayType('video/mp4; codecs="avc1.640028"')
+  const format = mp4 ? 'mp4' : film.canPlayType('video/webm; codecs="vp9"') ? 'webm' : ''
+  let manuallyPaused = false
+  let requested = !reduce.matches && !limitData()
+  let broken = false
+
+  function sync() {
+    const playing = !film.paused
+    control.setAttribute('aria-label', playing ? 'Pause animation' : 'Play animation')
+    control.toggleAttribute('data-playing', playing)
+    stage.toggleAttribute('data-moving', playing && film.readyState >= 3)
+  }
+
+  function run() {
+    if (broken || !format) return
+    if (document.hidden || !requested) {
+      film.pause()
+    } else {
+      if (!film.hasAttribute('src')) {
+        film.muted = true
+        const clip = matchMedia('(max-width: 760px)').matches ? 'phone' : 'canal'
+        film.src = '/city/' + clip + '.' + format
+      }
+      void film.play().catch((e: DOMException) => {
+        if (e.name === 'AbortError') return
+        requested = false
+        sync()
+      })
+    }
+    sync()
+  }
+  film.addEventListener('playing', () => {
+    film.classList.add('visible')
+    sync()
+  })
+  film.addEventListener('pause', sync)
+  film.addEventListener('waiting', sync)
+  film.addEventListener('error', () => {
+    broken = true
+    film.classList.remove('visible')
+    film.pause()
+    control.hidden = true
+  })
+  control.addEventListener('click', () => {
+    requested = film.paused
+    manuallyPaused = !requested
+    run()
+  })
+  reduce.addEventListener('change', () => {
+    requested = !manuallyPaused && !reduce.matches && !limitData()
+    run()
+  })
+  document.addEventListener('visibilitychange', run)
+  // Swapping the body can reset transitions on its pseudo-elements. Mark
+  // only journeys across the home boundary for the dimmer animation.
+  document.addEventListener('astro:before-swap', ({ newDocument, viewTransition }) => {
+    // Native resize cancellation can reject the ready promise on WebKit.
+    void viewTransition.ready.catch(() => {})
+    const next = newDocument.body
+    next.toggleAttribute(
+      'data-crossing',
+      next.classList.contains('home') !== document.body.classList.contains('home'),
+    )
+  })
+  // Browsers without a state-preserving DOM move may pause the video when
+  // Astro moves the retained stage to the new body. Respect a manual pause.
+  document.addEventListener('astro:after-swap', () => {
+    if (requested && film.paused) run()
+  })
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) run()
+  })
+  control.hidden = !format
+  // Give the opening image a chance to paint before starting the large
+  // media request. A manual Play still runs directly in the user gesture.
+  const start = () => requestAnimationFrame(() => requestAnimationFrame(run))
+  stage.querySelector('img')!.decode().then(start, start)
+</script>

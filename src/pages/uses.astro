@@ -1,281 +1,177 @@
 ---
-import Base from '@/layouts/Base.astro'
-import PageShell from '@/components/PageShell.astro'
-
-type Spec = { k: string; v: string; note?: string; icon: keyof typeof icons }
-type Group = { id: string; title: string; specs: Spec[] }
-
-/* Hand-drawn schematic glyphs — 24×24, stroke-based, bundled inline so the
-   page never fetches an icon from anywhere. */
-const icons = {
-	cpu: '<rect x="6" y="6" width="12" height="12" rx="1.5"/><rect x="10" y="10" width="4" height="4"/><path d="M9 3v3M12 3v3M15 3v3M9 18v3M12 18v3M15 18v3M3 9h3M3 12h3M3 15h3M18 9h3M18 12h3M18 15h3"/>',
-	gpu: '<rect x="3" y="6.5" width="18" height="11" rx="1.5"/><circle cx="9.5" cy="12" r="2.7"/><circle cx="16" cy="12" r="2.7"/><path d="M5.5 17.5v2M18.5 17.5v2"/>',
-	ram: '<rect x="3.5" y="7" width="17" height="8" rx="1"/><path d="M6.5 15v2.5M10.5 15v2.5M13.5 15v2.5M17.5 15v2.5M7 10.5h2.5M14.5 10.5H17"/>',
-	board: '<rect x="4" y="4" width="16" height="16" rx="1.5"/><rect x="8" y="8" width="5" height="5"/><circle cx="16.5" cy="16.5" r="1.4"/><path d="M8 16.5h4.5M16.5 8v4.5"/>',
-	ssd: '<rect x="2.5" y="9" width="19" height="6.5" rx="1"/><path d="M5 10.8v3M7 10.8v3"/><rect x="14.5" y="11" width="4" height="2.6"/>',
-	drives: '<rect x="4" y="4.5" width="16" height="6" rx="1"/><rect x="4" y="13.5" width="16" height="6" rx="1"/><path d="M15.5 7.5H17M15.5 16.5H17"/>',
-	fan: '<rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="12" cy="12" r="1.6"/><path d="M12 6c2.4 0 3.8 1.7 4 3.9M18 12c0 2.4-1.7 3.8-3.9 4M12 18c-2.4 0-3.8-1.7-4-3.9M6 12c0-2.4 1.7-3.8 3.9-4"/>',
-	psu: '<rect x="3.5" y="6" width="17" height="12" rx="1.5"/><circle cx="10" cy="12" r="3.2"/><path d="M15.8 10h2M15.8 13h2"/>',
-	case: '<rect x="7" y="3" width="10" height="18" rx="1.5"/><circle cx="12" cy="15" r="2.6"/><path d="M10.5 7h3"/>',
-	display: '<rect x="3.5" y="5" width="17" height="11.5" rx="1.5"/><path d="M12 16.5v3M8.5 19.5h7"/>',
-	tv: '<rect x="3" y="5.5" width="18" height="12" rx="1.5"/><path d="m9 20.5 1.2-3M15 20.5l-1.2-3"/>',
-	keyboard: '<rect x="3" y="8" width="18" height="9" rx="1.5"/><path d="M6 11h.01M9 11h.01M12 11h.01M15 11h.01M18 11h.01M9 14h6"/>',
-	mouse: '<rect x="8" y="4" width="8" height="16" rx="4"/><path d="M12 7.5v3"/>',
-	headphones: '<path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3"/><rect x="4" y="13.5" width="3.5" height="6" rx="1.5"/><rect x="16.5" y="13.5" width="3.5" height="6" rx="1.5"/>',
-	speaker: '<rect x="6.5" y="3.5" width="11" height="17" rx="1.5"/><circle cx="12" cy="14.5" r="3"/><circle cx="12" cy="7.5" r="1.2"/>',
-	mic: '<rect x="9" y="3.5" width="6" height="10" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3.5M9.5 20.5h5"/>',
-	os: '<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>',
-	editor: '<path d="m9 8-4 4 4 4M15 8l4 4-4 4"/>',
-	terminal: '<rect x="3" y="4.5" width="18" height="15" rx="1.5"/><path d="m7 9.5 3 2.5-3 2.5M12.5 14.5H17"/>',
-	browser: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.3 3.8 5.2 3.8 8.5s-1.3 6.2-3.8 8.5c-2.5-2.3-3.8-5.2-3.8-8.5S9.5 5.8 12 3.5z"/>',
-	spark: '<path d="m12 4 1.8 6.2L20 12l-6.2 1.8L12 20l-1.8-6.2L4 12l6.2-1.8z"/>',
-	cube: '<path d="m12 3.5 7.5 4.2v8.6L12 20.5 4.5 16.3V7.7z"/><path d="m12 12 7.5-4.3M12 12v8.5M12 12 4.5 7.7"/>',
-} as const
-
-const groups: Group[] = [
-	{
-		id: 'core',
-		title: 'The Rig',
-		specs: [
-			{ icon: 'cpu', k: 'CPU', v: 'Ryzen 5 7500F', note: '6C / 12T · AM5' },
-			{ icon: 'gpu', k: 'GPU', v: 'GeForce RTX 5060 Ti', note: '16 GB GDDR7' },
-			{ icon: 'ram', k: 'RAM', v: 'Apacer NOX RGB', note: '2 × 16 GB DDR5-6000' },
-			{ icon: 'board', k: 'Board', v: 'Gigabyte B650 EAGLE AX' },
-			{ icon: 'ssd', k: 'Boot', v: 'ADATA LEGEND 900', note: '512 GB · PCIe 4.0' },
-			{ icon: 'drives', k: 'Extra', v: 'ADATA SX6000PNP + WD Black', note: '512 GB NVMe · 1 TB HDD' },
-			{ icon: 'fan', k: 'Cooler', v: 'ID-COOLING SE-226-XT' },
-			{ icon: 'psu', k: 'PSU', v: 'Chieftronic PowerUp', note: '850 W · 80+ Gold' },
-			{ icon: 'case', k: 'Case', v: 'Cougar Airface RGB' },
-		],
-	},
-	{
-		id: 'desk',
-		title: 'Desk',
-		specs: [
-			{ icon: 'display', k: 'Display', v: 'LG UltraGear 27GR75Q-B', note: '2560×1440 · 165 Hz' },
-			{ icon: 'display', k: 'Second', v: 'Xiaomi A27Qi', note: '2560×1440' },
-			{ icon: 'tv', k: 'TV', v: 'DEXP 65QCG', note: '4K · 65″' },
-			{ icon: 'keyboard', k: 'Keyboard', v: 'ARDOR Gaming Guardian' },
-			{ icon: 'mouse', k: 'Mouse', v: 'A4Tech Bloody W90 Max' },
-			{ icon: 'headphones', k: 'Headphones', v: 'Beyerdynamic DT 770 Pro' },
-			{ icon: 'speaker', k: 'Speakers', v: 'Panasonic SC-PMX90' },
-			{ icon: 'mic', k: 'Mic', v: 'FIFINE AM8T' },
-		],
-	},
-	{
-		id: 'software',
-		title: 'Software',
-		specs: [
-			{ icon: 'os', k: 'OS', v: 'Windows 11 Pro', note: 'build 26200' },
-			{ icon: 'editor', k: 'Editor', v: 'VS Code', note: 'Dark Modern' },
-			{ icon: 'terminal', k: 'Terminal', v: 'Windows Terminal', note: 'PowerShell' },
-			{ icon: 'browser', k: 'Browser', v: 'Opera' },
-			{ icon: 'spark', k: 'Local LLMs', v: 'LM Studio', note: 'CUDA 12.8' },
-			{ icon: 'cube', k: '3D / 2D', v: 'Blender · Photoshop' },
-		],
-	},
-]
-
-/* Condensed box-label spec string for the header readout */
-const readout = ['R5 7500F', 'RTX 5060 Ti 16G', '32G DDR5', '1440p ×2']
-
-/* Global row index → per-row reveal stagger */
-let row = 0
-const withIndex = groups.map((g) => ({
-	...g,
-	specs: g.specs.map((s) => ({ ...s, i: row++ })),
-}))
+import Layout from '../layouts/Layout.astro'
+import Equipment from '../components/Equipment.astro'
+import { uses } from '../data/uses'
 ---
 
-<Base title="Uses · Enkada" description="The hardware, software, and desk setup I use daily.">
-	<PageShell title="Uses" subtitle="Hardware · software · the desk">
-		<p class="readout" slot="aux" aria-label="System summary">
-			{
-				readout.map((seg, i) => (
-					<>
-						{i > 0 && <span class="readout__sep" aria-hidden="true">/</span>}
-						<span class="readout__seg">{seg}</span>
-					</>
-				))
-			}
-		</p>
+<Layout
+  title="Uses"
+  description="The PC, desk equipment and software I use every day, from my monitors to my coding agent."
+>
+  <main class="wrap">
+    <div class="intro">
+      <h1>Uses</h1>
+      <p>What’s inside my PC, on my desk and on my taskbar.</p>
+    </div>
+    <div class="groups">
+      {uses.map(({ id, title, items }) => (
+        <section aria-labelledby={id}>
+          <h2 id={id}>{title}</h2>
+          <dl>
+            {items.map(({ label, value, note }) => (
+              <div class="entry">
+                <dt>
+                  <Equipment item={label} />
+                  <span>{label}</span>
+                </dt>
+                <dd>
+                  {value}
+                  {note && <small>{note}</small>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </div>
+  </main>
+</Layout>
 
-		<div class="uses">
-			{
-				withIndex.map((group) => (
-					<section class="spec" aria-labelledby={`spec-${group.id}`}>
-						<header class="spec__head">
-							<h2 id={`spec-${group.id}`} class="spec__title label">
-								{group.title}
-							</h2>
-							<span class="spec__rule" aria-hidden="true" />
-							<span class="spec__count">{group.specs.length}</span>
-						</header>
-						<dl class="spec__list">
-							{group.specs.map((item) => (
-								<div class="spec__row" style={`--i: ${item.i}`}>
-									<svg
-										class="spec__icon"
-										viewBox="0 0 24 24"
-										fill="none"
-										stroke="currentColor"
-										stroke-width="1.5"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										aria-hidden="true"
-										set:html={icons[item.icon]}
-									/>
-									<dt class="spec__key">{item.k}</dt>
-									<span class="spec__leader" aria-hidden="true" />
-									<dd class="spec__val">
-										<span class="spec__name">{item.v}</span>
-										{item.note && <span class="spec__note">{item.note}</span>}
-									</dd>
-								</div>
-							))}
-						</dl>
-					</section>
-				))
-			}
-		</div>
-	</PageShell>
-</Base>
-
-<style lang="scss" is:global>
-	/* ----- header readout — condensed spec string, box-label style ---------- */
-
-	.readout {
-		display: flex;
-		align-items: baseline;
-		flex-wrap: wrap;
-		gap: 0.6rem;
-		font-family: var(--font-mono);
-		font-size: max(var(--fs-floor), 0.72rem);
-		letter-spacing: 0.04em;
-
-		&__seg {
-			color: var(--color-text-muted);
-			white-space: nowrap;
-		}
-
-		&__sep {
-			color: var(--color-text-faint);
-		}
-	}
-
-	/* ----- spec sections — open man-page index, no card chrome -------------- */
-
-	.uses {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-		gap: clamp(2.25rem, 5vh, 3.5rem) clamp(2.5rem, 4.5vw, 4.5rem);
-		align-items: start;
-	}
-
-	.spec {
-		animation: rise 0.6s var(--ease-out) backwards;
-
-		&__head {
-			display: flex;
-			align-items: baseline;
-			gap: 0.9rem;
-			margin-bottom: 0.9rem;
-		}
-
-		&__title {
-			color: var(--color-text-title);
-		}
-
-		&__rule {
-			flex: 1;
-			height: 1px;
-			align-self: center;
-			background: var(--color-border);
-		}
-
-		&__count {
-			font-family: var(--font-mono);
-			font-size: max(var(--fs-floor), 0.7rem);
-			color: var(--color-text-faint);
-		}
-
-		&__list {
-			display: flex;
-			flex-direction: column;
-		}
-
-		/* readout row: glyph · KEY ····· value. A wrapping flex line (not a grid)
-		   so the leader always grows right up to the value; a note that doesn't
-		   fit drops to its own right-aligned line instead of holding a wide cell */
-		&__row {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: baseline;
-			justify-content: flex-end;
-			column-gap: 0.7rem;
-			row-gap: 0.1rem;
-			padding: 0.48rem 0;
-			animation: rise 0.5s var(--ease-out) calc(0.1s + var(--i) * 0.035s) backwards;
-
-			&:hover {
-				.spec__icon {
-					color: var(--color-accent);
-				}
-				.spec__leader {
-					opacity: 0.75;
-				}
-			}
-		}
-
-		&__icon {
-			width: 1.15rem;
-			height: 1.15rem;
-			align-self: center;
-			color: var(--color-text-muted);
-			transition: color 0.2s;
-		}
-
-		&__key {
-			font-family: var(--font-mono);
-			font-size: max(var(--fs-floor), 0.68rem);
-			font-weight: 500;
-			text-transform: uppercase;
-			letter-spacing: 0.13em;
-			color: var(--color-text-muted);
-		}
-
-		&__leader {
-			flex: 1 0 1.5rem;
-			align-self: center;
-			height: 2px;
-			opacity: 0.45;
-			background-image: radial-gradient(circle, var(--color-border-strong) 1px, transparent 1.5px);
-			background-size: 0.7rem 2px;
-			background-position: center;
-			background-repeat: repeat-x;
-			transition: opacity 0.2s;
-		}
-
-		/* value + note participate in the row's own flex line — the dd is only
-		   semantic wrapping. The note is plain dim mono (no pill box), so it
-		   sits on the same baseline and wraps tight */
-		&__val {
-			display: contents;
-		}
-
-		&__name {
-			color: var(--color-text-title);
-			font-weight: 500;
-			text-align: right;
-			line-height: 1.4;
-		}
-
-		&__note {
-			font-family: var(--font-mono);
-			font-size: max(var(--fs-floor), 0.68rem);
-			color: var(--color-text-muted);
-			letter-spacing: 0.02em;
-			white-space: nowrap;
-		}
-	}
+<style>
+  main {
+    padding-block: clamp(24px, 4svh, 64px) 4svh;
+  }
+  .groups {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.7rem, 3.8vw, 5.5rem);
+    margin-block-start: clamp(1.25rem, 3.8svh, 3rem);
+  }
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 1.2em;
+    font: 550 clamp(0.78rem, 1vw, 1.08rem) var(--mono);
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: clamp(8px, 1.4svh, 25px);
+  }
+  h2::after {
+    content: '';
+    height: 1px;
+    flex: auto;
+    background: var(--rule);
+  }
+  .entry {
+    min-height: clamp(44px, 7svh, 85px);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.6em;
+    padding-block: 4px;
+    border-bottom: 1px solid #b1f1db12;
+  }
+  dt {
+    display: flex;
+    align-items: center;
+    font-weight: 550;
+    gap: clamp(0.65rem, 1vw, 1.25rem);
+    color: var(--muted);
+    font-size: clamp(0.8rem, min(1.06vw, 1.9svh), 1.125rem);
+  }
+  dt :global(svg) {
+    width: clamp(1.2rem, min(1.62vw, 3svh), 1.75rem);
+    height: auto;
+    flex-shrink: 0;
+    color: #89d4c0;
+    transition:
+      scale 0.3s var(--ease),
+      color 0.25s;
+  }
+  .entry:hover :global(svg) {
+    scale: 1.1;
+    color: var(--accent);
+  }
+  dd {
+    color: var(--label);
+    text-align: right;
+    font-size: clamp(0.84rem, min(1.13vw, 2.1svh), 1.19rem);
+    font-weight: 660;
+    letter-spacing: -0.012em;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  small {
+    display: block;
+    color: var(--muted);
+    font: 440 clamp(0.71rem, min(0.87vw, 1.6svh), 0.9rem)/1.4 var(--mono);
+    margin-top: 0.15em;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes group-in {
+      from {
+        opacity: 0;
+        translate: 0 10px;
+      }
+    }
+    .groups section {
+      animation: group-in 440ms var(--ease) 50ms backwards;
+    }
+    .groups section:nth-child(2) {
+      animation-delay: 100ms;
+    }
+    .groups section:nth-child(3) {
+      animation-delay: 150ms;
+    }
+  }
+  @media (min-width: 951px) and (max-width: 1250px) {
+    :global(.inside:has(.groups)) {
+      --gutter: 3.5vw;
+    }
+    .groups {
+      gap: 2.4vw;
+    }
+    dt {
+      gap: 0.65em;
+    }
+  }
+  @media (max-width: 950px) {
+    .groups {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 305px), 1fr));
+    }
+    .entry {
+      min-height: 58px;
+    }
+    dd {
+      font-size: 0.94rem;
+    }
+    dt {
+      font-size: 0.88rem;
+    }
+    dt :global(svg) {
+      width: 1.35rem;
+    }
+  }
+  @media (max-width: 360px) {
+    dd {
+      font-size: 0.85rem;
+    }
+    dt {
+      gap: 0.45rem;
+      font-size: 0.81rem;
+    }
+  }
+  @media (min-width: 951px) and (max-height: 675px) {
+    main {
+      padding-block: 14px 10px;
+    }
+    .groups {
+      margin-block-start: 13px;
+    }
+    .entry {
+      min-height: 42px;
+      padding-block: 2px;
+    }
+  }
 </style>

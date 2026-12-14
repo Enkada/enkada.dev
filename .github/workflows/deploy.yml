@@ -1,44 +1,61 @@
-name: Deploy
+name: Build and deploy
 
 on:
   push:
+    branches: [master, 'codex/**']
+  pull_request:
     branches: [master]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
-  group: deploy
-  cancel-in-progress: true
+  group: enkada-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
-  deploy:
+  site:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      - run: pnpm build
-
-      # The deploy key is restricted server-side (rrsync -wo) to writing into
-      # /home/enkada/web/enkada.dev/public_html — the remote "/" below is that
-      # directory, and the key can do nothing else.
-      - name: Deploy over rsync
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.24.0'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - name: Publish the tested build
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         env:
           DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
         run: |
-          mkdir -p ~/.ssh
-          echo "$DEPLOY_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H 185.185.70.175 >> ~/.ssh/known_hosts
-          # __old_stuff/ is a legacy directory that exists only on the server —
-          # keep --delete away from it
-          rsync -az --delete --exclude='__old_stuff/' \
-            -e "ssh -i ~/.ssh/deploy_key" \
+          set -euo pipefail
+          test -s dist/index.html
+          test -s dist/.htaccess
+          test -s dist/city/canal.mp4
+          test -n "$DEPLOY_KEY"
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -f "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$ssh_dir/key"
+          unset DEPLOY_KEY
+          echo '185.185.70.175 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH0eRfFaEXGLiwwZ6dxdy069rCFEb1d29djXSHSs0HTD' > "$ssh_dir/known_hosts"
+          # The VDS restricts this key to rrsync -wo inside enkada.dev/public_html.
+          rsync -az --delay-updates --delete-delay --exclude='/__old_stuff/' \
+            -e "ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -i $ssh_dir/key" \
             dist/ enkada@185.185.70.175:/
+      - name: Check production
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          for path in / /uses /uses/ /fumo/ /projects/ /projects/enkada-dev/ /projects/last-train/; do
+            file="dist/${path#/}"
+            curl -fsS --retry 3 --max-time 25 "https://enkada.dev$path" | cmp - "${file%/}/index.html"
+          done
+          test "$(curl -sS --max-time 25 -r 0-127 -o /dev/null -w '%{http_code}' https://enkada.dev/city/phone.mp4)" = 206

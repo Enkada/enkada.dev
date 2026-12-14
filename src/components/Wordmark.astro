@@ -1,0 +1,57 @@
+<!-- The ink spans x=2…458. Size to those bounds so the name, links and
+     destination cards share the same visible edges. -->
+<svg class="name" viewBox="2 0 456 116" width="456" height="116" aria-hidden="true" focusable="false">
+  <defs>
+    <path
+      id="double-storey"
+      fill-rule="evenodd"
+      d="M2 50C6 34 19 25 38 25C59 25 70 35 70 56V108H51V98C45 106 37 110 25 110C10 110 0 101 0 87C0 72 9 65 28 61L50 57V55C50 46 45 42 37 42C29 42 24 46 22 53ZM50 71L33 75C24 77 21 80 21 85C21 90 25 94 32 94C43 94 50 86 50 74Z"
+    />
+    <g id="letters">
+      <path d="M2 3H72L63 22H24V46H64L56 64H24V89H71V108H2Z" />
+      <path d="M78 27H98V38C103 30 111 25 122 25C141 25 150 37 150 58V108H129V62C129 49 125 43 115 43C105 43 99 50 99 64V108H78Z" />
+      <path d="M159 3H180V63L204 27H227L199 66L227 108H204L180 71V108H159Z" />
+      <use href="#double-storey" x="226" />
+      <path
+        fill-rule="evenodd"
+        d="M360 3H381V108H361V98C356 106 347 110 337 110C315 110 302 92 302 68C302 43 316 25 337 25C347 25 355 29 360 35ZM323 68C323 83 330 92 342 92C354 92 361 83 361 68C361 52 354 43 342 43C330 43 323 52 323 68Z"
+      />
+      <use href="#double-storey" x="388" />
+    </g>
+    <linearGradient id="luminous" gradientUnits="userSpaceOnUse" x1="0" x2="3" y1="2" y2="109">
+      <stop stop-color="#dafff4" />
+      <stop offset=".18" stop-color="#99ffe6" />
+      <stop offset=".52" stop-color="#6cf5cf" />
+      <stop offset=".82" stop-color="#51e4c4" />
+      <stop offset="1" stop-color="#35bbaa" />
+    </linearGradient>
+    <linearGradient id="passing" gradientUnits="userSpaceOnUse" x1="60" y1="0" x2="354" y2="104">
+      <stop stop-color="#f3fffb" stop-opacity="0" />
+      <stop offset=".43" stop-color="#f3fffb" stop-opacity=".02" />
+      <stop offset=".52" stop-color="#f3fffb" stop-opacity=".2" />
+      <stop offset=".78" stop-color="#f3fffb" stop-opacity="0" />
+    </linearGradient>
+    <!-- Paint both gradients inside one silhouette for a single antialiased edge. -->
+    <pattern id="enamel" patternUnits="userSpaceOnUse" width="460" height="116">
+      <rect width="460" height="116" fill="url(#luminous)" />
+      <rect width="460" height="116" fill="url(#passing)" />
+    </pattern>
+  </defs>
+  <use href="#letters" fill="url(#enamel)" />
+</svg>
+<style>
+  .name {
+    width: 3.18em;
+    height: auto;
+    max-width: 90vw;
+    filter: drop-shadow(0 0.015em 0.0035em #158881) drop-shadow(0 0 0.19em #2df9bc1a);
+  }
+  @media (forced-colors: active) {
+    .name {
+      filter: none;
+    }
+    use {
+      fill: CanvasText;
+    }
+  }
+</style>

@@ -1,0 +1,326 @@
+/* Keep the two Latin variable fonts in the same render-blocking stylesheet
+   on every route. Vite resolves ?inline in development and in the build. */
+@font-face {
+  font-family: 'Manrope Variable';
+  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?inline') format('woff2');
+  font-weight: 200 800;
+  font-display: block;
+}
+@font-face {
+  font-family: 'JetBrains Mono Variable';
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?inline')
+    format('woff2');
+  font-weight: 100 800;
+  font-display: block;
+}
+:root {
+  color-scheme: dark;
+  --bg: #051115;
+  --panel: #0c2026;
+  --ink: #f3faf6;
+  --label: #d8e5e3;
+  --copy: #c4d2d2;
+  --secondary: #a6babb;
+  --muted: #93a8a9;
+  --accent: #72f3d0;
+  --rule: #c0ffe124;
+  --mono: 'JetBrains Mono Variable', monospace;
+  --display: 'Manrope Variable', system-ui, sans-serif;
+  --gutter: clamp(22px, 6.5vw, 160px);
+  --mast-gutter: var(--gutter);
+  --mast: clamp(58px, 8.5svh, 80px);
+  scroll-padding-top: calc(var(--mast) + 1rem);
+  scroll-padding-bottom: 12px;
+  --ease: cubic-bezier(0.22, 0.75, 0.19, 1);
+  font-family: 'Manrope Variable', system-ui, sans-serif;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--bg);
+  scrollbar-color: #3e766b var(--bg);
+  scrollbar-width: thin;
+  -webkit-font-smoothing: antialiased;
+}
+*,
+*::after,
+*::before {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p,
+figure,
+dl,
+dd,
+ul,
+li,
+ol,
+button {
+  margin: 0;
+}
+body {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+button,
+a {
+  color: inherit;
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+a {
+  text-decoration: none;
+}
+button:disabled {
+  cursor: default;
+}
+img,
+svg {
+  display: block;
+}
+dialog [aria-busy='true'] {
+  background: var(--thumbnail) center / contain no-repeat;
+}
+dialog [aria-busy='true'] img {
+  opacity: 0;
+  cursor: progress;
+}
+img {
+  max-width: 100%;
+  height: auto;
+}
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+::selection {
+  background: #9dfadc;
+  color: #052b22;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+[hidden] {
+  display: none !important;
+}
+h1 {
+  font-family: var(--display);
+  font-weight: 780;
+  font-size: clamp(3rem, min(6vw, 9svh), 7rem);
+  line-height: 1.04;
+  letter-spacing: -0.052em;
+}
+/* Keep the copy above the dimmer even without native view transitions. */
+.inside,
+.inside > main {
+  isolation: isolate;
+  position: relative;
+}
+.wrap {
+  /* Classic scrollbars fit inside the right margin. Reserving a gutter on
+     the root would also shrink the city's viewport units between routes. */
+  width: calc(100vw - var(--gutter) * 2);
+  max-width: 1600px;
+  margin-inline: max(var(--gutter), (100vw - 1600px) / 2) auto;
+}
+.intro {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.75rem clamp(1.25rem, 2.4vw, 3.75rem);
+}
+.intro p {
+  color: var(--secondary);
+  font-size: clamp(0.94rem, 1.22vw, 1.32rem);
+  font-weight: 500;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+@media (max-width: 52rem) {
+  .intro {
+    display: grid;
+  }
+}
+/* Adding a native scrollbar mid-capture can invalidate the transition
+   surface on Windows WebKit. Allow scrolling as soon as the swap settles. */
+html[data-astro-transition] {
+  overflow: hidden;
+}
+.mast,
+.mast nav,
+.mast a {
+  display: flex;
+  align-items: center;
+}
+.mast {
+  /* The Uses grid has its own wider content area at laptop widths. */
+  --gutter: var(--mast-gutter);
+  justify-content: space-between;
+  height: var(--mast);
+  border-bottom: 1px solid var(--rule);
+}
+.return {
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.052em;
+  font-size: clamp(1.35rem, 2.1vw, 2.05rem);
+  gap: 10px;
+  color: var(--accent);
+}
+.mast nav {
+  gap: clamp(17px, 3vw, 56px);
+  font-size: clamp(0.875rem, 1.1vw, 1.125rem);
+  font-weight: 630;
+  color: var(--secondary);
+  height: 100%;
+}
+.mast a {
+  height: 100%;
+  position: relative;
+  transition: color 0.2s;
+}
+.mast a:focus-visible {
+  outline-offset: -1px;
+}
+.mast a:hover,
+.mast [aria-current] {
+  color: var(--accent);
+}
+.mast [aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--accent);
+}
+@media (max-width: 480px) {
+  :root {
+    --gutter: 5vw;
+  }
+  .mast nav {
+    font-size: clamp(0.76rem, 3.55vw, 1rem);
+    gap: 4vw;
+  }
+  .return {
+    gap: 5px;
+    font-size: clamp(1.1rem, 5.5vw, 1.45rem);
+  }
+  .return svg {
+    width: 15px;
+  }
+}
+/* The live city stays in the root layer. Only the foreground dissolves.
+   The same timing applies to forward links and history traversal. */
+body > main {
+  view-transition-name: var(--page-view);
+}
+.topbar {
+  view-transition-name: header;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background-color: #041318eb;
+}
+@supports (backdrop-filter: blur(1px)) {
+  .topbar {
+    background-color: #031016b8;
+    backdrop-filter: blur(18px);
+  }
+}
+::view-transition-group(header) {
+  z-index: 4;
+}
+::view-transition-group(mast-motion) {
+  z-index: 5;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+::view-transition-new(*) {
+  animation: page-in 235ms var(--ease) 95ms both;
+}
+::view-transition-old(*) {
+  animation: page-out 125ms ease-in-out both;
+}
+::view-transition-group(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-old(header),
+::view-transition-new(header),
+::view-transition-old(mast-motion),
+::view-transition-new(mast-motion) {
+  animation-duration: 180ms;
+  animation-delay: 0s;
+  animation-timing-function: ease;
+  mix-blend-mode: plus-lighter;
+}
+/* The browser puts backdrop-filter on the group, outside the fading
+   snapshot. At the home boundary fade the glass with its contents.
+   Between inner pages keep the glass steady as the two menus crossfade. */
+:root:has(> .home)::view-transition-group(header),
+:root:has(> .home)::view-transition-group(mast-motion) {
+  animation: page-out 180ms ease both;
+}
+:root:has(> .inside[data-crossing])::view-transition-group(header),
+:root:has(> .inside[data-crossing])::view-transition-group(mast-motion) {
+  animation: page-in 180ms ease both;
+}
+:root:has(> .inside)::view-transition-group(motion-button) {
+  animation: page-out 125ms ease-in-out both;
+}
+:root:has(> .home)::view-transition-group(motion-button) {
+  animation: page-in 235ms var(--ease) 95ms both;
+}
+::view-transition-group(header),
+::view-transition-group(mast-motion),
+::view-transition-old(header):only-child,
+::view-transition-new(header):only-child,
+::view-transition-old(mast-motion):only-child,
+::view-transition-new(mast-motion):only-child,
+::view-transition-old(motion-button),
+::view-transition-new(motion-button) {
+  animation: none;
+}
+.inside > main:is(.collection, :has(.groups)) {
+  animation: page-in 360ms var(--ease) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+    view-transition-name: none !important;
+  }
+  :root {
+    view-transition-name: root !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

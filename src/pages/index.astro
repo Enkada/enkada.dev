@@ -1,187 +1,105 @@
 ---
-import Base from '@/layouts/Base.astro'
-import Hero from '@/components/Hero.astro'
-import Bio from '@/components/Bio.astro'
-import Skills from '@/components/Skills.astro'
-import PageList from '@/components/PageList.astro'
-import Aside from '@/components/Aside.astro'
-
-// Entity markup, homepage only. Nothing here is eligible for a rich result —
-// it exists so search engines and answer engines can tie "Enkada", "Kirill"
-// and the linked profiles together as one identity via `sameAs`.
-const home = new URL('/', Astro.site).href
-const personId = `${home}#person`
-
-const schema = {
-	'@context': 'https://schema.org',
-	'@graph': [
-		{
-			'@type': 'Person',
-			'@id': personId,
-			name: 'Kirill',
-			alternateName: 'Enkada',
-			url: home,
-			jobTitle: 'Software Engineer',
-			description:
-				'Software engineer in Russia. PL/SQL & PostgreSQL by day, local LLMs and TypeScript by night.',
-			email: 'mailto:enkada@gmail.com',
-			homeLocation: { '@type': 'Country', name: 'Russia' },
-			// Mirrors Skills.astro
-			knowsAbout: ['PostgreSQL', 'PL/SQL', 'TypeScript', 'Vue', 'Linux', 'Git'],
-			// Mirrors the external links in SocialLinks.astro — keep in sync
-			sameAs: [
-				'https://github.com/Enkada',
-				'https://t.me/EnkadaDev',
-				'https://steamcommunity.com/id/siceria',
-			],
-		},
-		{
-			'@type': 'WebSite',
-			'@id': `${home}#website`,
-			url: home,
-			name: 'Enkada',
-			inLanguage: 'en',
-			publisher: { '@id': personId },
-		},
-	],
+import Layout from '../layouts/Layout.astro'
+import Icon from '../components/Icon.astro'
+import Wordmark from '../components/Wordmark.astro'
+import { projects } from '../data/projects'
+import { fumos } from '../data/fumos'
+import { socials } from '../data/socials'
+import { ageAt } from '../lib/age'
+import '../styles/home.css'
+const owned = fumos.filter((f) => f.owned).length
+const archive = projects.filter((p) => p.status === 'Archive').length
+const sections = [
+  {
+    title: 'Projects',
+    href: '/projects/',
+    art: '/thumb/projects.webp',
+    info: [projects.length - archive + ' active', archive + ' archived'],
+  },
+  { title: 'Uses', href: '/uses/', art: '/thumb/uses.webp', info: ['My gear', 'and apps'] },
+  {
+    title: 'Fumos',
+    href: '/fumo/',
+    art: '/thumb/fumo-cirno.webp',
+    info: [owned + ' owned', fumos.length - owned + ' wanted'],
+  },
+]
+const description =
+  'Enkada’s personal site. I’m Kirill, a software engineer in Russia. Explore my projects, desk setup and collection of Touhou Fumos.'
+const profile = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  '@id': new URL('/#person', Astro.site),
+  name: 'Kirill',
+  alternateName: 'Enkada',
+  jobTitle: 'Software Engineer',
+  url: Astro.site,
+  sameAs: socials.map((s) => s.href).filter((url) => url.startsWith('https:')),
 }
 ---
 
-<Base title="Enkada" ogTitle="Enkada — Software Engineer">
-	<script
-		slot="head"
-		type="application/ld+json"
-		is:inline
-		set:html={JSON.stringify(schema)}
-	/>
-
-	<div class="home">
-		<div class="home__content">
-			<Hero />
-			{/* tabindex="-1" — see the note in PageShell.astro */}
-			<main id="main" tabindex="-1" class="home__main">
-				<Bio />
-				<Skills />
-				<PageList />
-			</main>
-		</div>
-		<Aside variant="hero" />
-	</div>
-
-	{/* Play the staggered load reveal on every document load, but not when the
-	    ClientRouter soft-navigates back to Home — replaying the full stagger on
-	    each bounce between pages reads as noise. A `window` flag draws exactly
-	    that line: the object is new on every real load (F5 included) and
-	    survives soft navigations. Inline + rerun: runs before first paint on
-	    hard loads, and again after every soft navigation back to Home. */}
-	<script is:inline data-astro-rerun>
-		if (!window.__enkadaHomeSeen) {
-			window.__enkadaHomeSeen = true
-			document.querySelector('.home')?.classList.add('home--animate')
-		}
-	</script>
-</Base>
-
-<style lang="scss" is:global>
-	.home {
-		display: grid;
-		grid-template-columns: 1fr auto;
-		grid-template-areas: 'content aside';
-		min-height: 100dvh;
-
-		&__content {
-			grid-area: content;
-			display: grid;
-			grid-template-rows: auto 1fr;
-			grid-template-areas:
-				'header'
-				'main';
-			align-content: start;
-			gap: clamp(1.5rem, 3.2vh, 3rem);
-			padding: clamp(1.5rem, 3vw, 3.25rem) clamp(1.5rem, 3.5vw, 4rem);
-			min-width: 0;
-		}
-
-		&__main {
-			grid-area: main;
-			display: grid;
-			grid-template-columns: minmax(10rem, 0.8fr) 1.6fr;
-			grid-template-areas:
-				'bio bio'
-				'skills pages';
-			align-content: start;
-			gap: clamp(1.75rem, 3vh, 3rem) clamp(2rem, 3.5vw, 3.5rem);
-		}
-	}
-
-	/* Wide desktop — lock the hero to a single screen so it never scrolls */
-	@media (width >= 1100px) {
-		.home {
-			height: 100dvh;
-			overflow: hidden;
-		}
-	}
-
-	/* Tablet / narrow desktop — stack and allow scroll. The Sara panel hides
-	   itself at this same width; see the `--hero` block in Aside.astro. */
-	@media (width < 1100px) {
-		.home {
-			grid-template-columns: 1fr;
-			grid-template-areas: 'content';
-		}
-	}
-
-	@media (width < 640px) {
-		.home__main {
-			grid-template-columns: 1fr;
-			grid-template-areas:
-				'bio'
-				'skills'
-				'pages';
-		}
-	}
-
-	/* ----- staggered load reveal (per document load) ------------------------ */
-
-	.home--animate {
-		.hero__name {
-			animation: rise 0.85s var(--ease-out) backwards;
-		}
-		.hero__meta {
-			animation: rise 0.7s var(--ease-out) 0.12s backwards;
-		}
-		.hero__socials {
-			animation: rise 0.7s var(--ease-out) 0.2s backwards;
-		}
-		.bio {
-			animation: rise 0.7s var(--ease-out) 0.3s backwards;
-		}
-
-		.skills > .label {
-			animation: rise 0.6s var(--ease-out) 0.38s backwards;
-		}
-		@for $i from 1 through 8 {
-			.skills__list .skill:nth-child(#{$i}) {
-				animation: rise 0.55s var(--ease-out) (0.42s + $i * 0.05s) backwards;
-			}
-		}
-
-		.stuff > .label {
-			animation: rise 0.6s var(--ease-out) 0.46s backwards;
-		}
-		@for $i from 1 through 4 {
-			.stuff__grid .card:nth-child(#{$i}) {
-				animation: rise 0.6s var(--ease-out) (0.54s + $i * 0.09s) backwards;
-			}
-		}
-
-		/* Sara panel */
-		.aside__signature {
-			/* fade to the resting 0.06 — a generic fade-in would land on opacity:1 */
-			animation: aside-signature-in 1.4s ease 0.35s both;
-		}
-		.aside--hero .aside__figure {
-			animation: figure-in 1.1s var(--ease-out) 0.1s both;
-		}
-	}
-</style>
+<Layout description={description}>
+  <script
+    slot="head"
+    is:inline
+    type="application/ld+json"
+    set:html={JSON.stringify([
+      profile,
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: 'Enkada',
+        url: Astro.site,
+        author: { '@id': profile['@id'] },
+      },
+    ])}
+  ></script>
+  <main class="spread">
+    <div class="identity">
+      <h1>
+        <span>Enkada</span>
+        <Wordmark />
+      </h1>
+      <p class="facts">
+        Software engineer <i></i> <span data-age>{ageAt(new Date())}</span> <i></i> Russia
+      </p>
+    </div>
+    <p class="note">
+      I’m <strong>Kirill</strong>. I work on healthcare databases.{' '}
+      <span>
+        <strong>Codex</strong> writes the code for my projects.
+      </span>
+    </p>
+    <nav class="socials" aria-label="Social profiles and contact">
+      {socials.map(({ id, name, href, handle }) => (
+        <a href={href} title={handle}>
+          <Icon name={id} size={24} />
+          {name}
+        </a>
+      ))}
+    </nav>
+    <nav class="chapters" aria-label="Main">
+      {sections.map(({ title, href, art, info }) => (
+        <a href={href}>
+          <img src={art} width="220" height="220" alt="" />
+          <strong>{title}</strong>
+          <small>
+            {info[0]} <span>{info[1]}</span>
+          </small>
+        </a>
+      ))}
+    </nav>
+  </main>
+  <script>
+    import { ageAt } from '../lib/age'
+    function updateAge() {
+      const age = document.querySelector<HTMLElement>('[data-age]')
+      if (age) age.textContent = String(ageAt(new Date()))
+    }
+    updateAge()
+    document.addEventListener('astro:after-swap', updateAge)
+    window.addEventListener('pageshow', updateAge)
+    document.addEventListener('visibilitychange', updateAge)
+    setInterval(updateAge, 60000)
+  </script>
+</Layout>

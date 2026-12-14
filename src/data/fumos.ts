@@ -1,117 +1,19 @@
-export type Fumo = {
-	id: string
-	shortName: string
-	fullName: string
-	color: string
-	isObtained?: boolean
-}
-
-export const fumos: Fumo[] = [
-	{
-		id: 'reimu',
-		shortName: 'Reimu',
-		fullName: 'Reimu Hakurei',
-		color: '#d82c44',
-		isObtained: true,
-	},
-	{
-		id: 'cirno',
-		shortName: 'Cirno',
-		fullName: 'Cirno',
-		color: '#00BFFF',
-		isObtained: true,
-	},
-	{
-		id: 'marisa',
-		shortName: 'Marisa',
-		fullName: 'Marisa Kirisame',
-		color: '#FFFF00',
-		isObtained: true,
-	},
-	{
-		id: 'flandre',
-		shortName: 'Flandre',
-		fullName: 'Flandre Scarlet',
-		color: '#ff0000',
-		isObtained: true,
-	},
-	{
-		id: 'patchouli',
-		shortName: 'Patchouli',
-		fullName: 'Patchouli Knowledge',
-		color: '#843e99',
-		isObtained: true,
-	},
-	{
-		id: 'remilia',
-		shortName: 'Remilia',
-		fullName: 'Remilia Scarlet',
-		color: '#ff1493',
-	},
-	{
-		id: 'tenshi',
-		shortName: 'Tenshi',
-		fullName: 'Tenshi Hinanawi',
-		color: '#3058b6',
-		isObtained: true,
-	},
-	{
-		id: 'sakuya',
-		shortName: 'Sakuya',
-		fullName: 'Sakuya Izayoi',
-		color: '#808080',
-	},
-	{
-		id: 'alice',
-		shortName: 'Alice',
-		fullName: 'Alice Margatroid',
-		color: '#e3c85d',
-		isObtained: true,
-	},
-	{
-		id: 'yuyuko',
-		shortName: 'Yuyuko',
-		fullName: 'Yuyuko Saigyouji',
-		color: '#f791b8',
-		isObtained: true,
-	},
-	{
-		id: 'youmu',
-		shortName: 'Youmu',
-		fullName: 'Youmu Konpaku',
-		color: '#349b87',
-		isObtained: true,
-	},
-	{
-		id: 'reisen',
-		shortName: 'Reisen',
-		fullName: 'Reisen Udongein Inaba',
-		color: '#dd1932',
-	},
-	{
-		id: 'tewi',
-		shortName: 'Tewi',
-		fullName: 'Tewi Inaba',
-		color: '#e1761a',
-		isObtained: true,
-	},
-	{
-		id: 'suwako',
-		shortName: 'Suwako',
-		fullName: 'Suwako Moriya',
-		color: '#4caf81',
-	},
-	{
-		id: 'renko',
-		shortName: 'Renko',
-		fullName: 'Renko Usami',
-		color: '#a97b64',
-	},
-	{
-		id: 'koishi',
-		shortName: 'Koishi',
-		fullName: 'Koishi Komeiji',
-		color: '#efe6ab',
-		isObtained: true,
-	},
-]
+// IDs match the original photos in public/fumos.
+export const fumos = [
+  { id: 'reimu', name: 'Reimu Hakurei', color: '#d82c44', owned: true },
+  { id: 'cirno', name: 'Cirno', color: '#00bfff', owned: true },
+  { id: 'marisa', name: 'Marisa Kirisame', color: '#ffff00', owned: true },
+  { id: 'flandre', name: 'Flandre Scarlet', color: '#ff0000', owned: true },
+  { id: 'patchouli', name: 'Patchouli Knowledge', color: '#843e99', owned: true },
+  { id: 'remilia', name: 'Remilia Scarlet', color: '#ff1493', owned: false },
+  { id: 'tenshi', name: 'Tenshi Hinanawi', color: '#3058b6', owned: true },
+  { id: 'sakuya', name: 'Sakuya Izayoi', color: '#808080', owned: false },
+  { id: 'alice', name: 'Alice Margatroid', color: '#e3c85d', owned: true },
+  { id: 'yuyuko', name: 'Yuyuko Saigyouji', color: '#f791b8', owned: true },
+  { id: 'youmu', name: 'Youmu Konpaku', color: '#349b87', owned: true },
+  { id: 'reisen', name: 'Reisen Udongein Inaba', color: '#dd1932', owned: false },
+  { id: 'tewi', name: 'Tewi Inaba', color: '#e1761a', owned: true },
+  { id: 'suwako', name: 'Suwako Moriya', color: '#4caf81', owned: false },
+  { id: 'renko', name: 'Renko Usami', color: '#a97b64', owned: false },
+  { id: 'koishi', name: 'Koishi Komeiji', color: '#efe6ab', owned: true },
+] as const

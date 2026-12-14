@@ -1,19 +1,9 @@
-# build output
-dist/
-
-# generated types
-.astro/
-
-# dependencies
 node_modules/
-
-# logs
-npm-debug.log*
-pnpm-debug.log*
-
-# environment variables
-.env
-.env.production
-
-# macOS-specific files
+dist/
+.astro/
+docs/
+.env*
+*.log
 .DS_Store
+__pycache__/
+.ruff_cache/

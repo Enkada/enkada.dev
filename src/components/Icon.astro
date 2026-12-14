@@ -1,0 +1,42 @@
+---
+import { siGithub, siSteam, siTelegram } from 'simple-icons'
+const brands: Record<string, string> = {
+  github: siGithub.path,
+  steam: siSteam.path,
+  telegram: siTelegram.path,
+}
+const paths: Record<string, string> = {
+  email:
+    'M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM3 6l8 6q1 .8 2 0l8-6',
+  check: 'M4 13l5 5L20 6',
+  heart: 'M12 21S2 15 2 8.5C2 3 8 .5 12 6c4-5.5 10-3 10 2.5C22 15 12 21 12 21Z',
+  copy: 'M10 8h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2v-9q0-2 2-2ZM15 5V4Q15 3 14 3H4Q3 3 3 4v10q0 1 1 1h1',
+  magnify:
+    'M17.5 10.25a7.25 7.25 0 1 1-14.5 0 7.25 7.25 0 0 1 14.5 0ZM15.5 15.5l5 5M7 10.25h6.5M10.25 7v6.5',
+  arrow: 'M5 19 19 5M6 5h13v13',
+  right: 'M3 12h18m-8-8 8 8-8 8',
+  back: 'M21 12H3m8-8-8 8 8 8',
+  expand: 'M3 9V4a1 1 0 0 1 1-1h5m6 0h5a1 1 0 0 1 1 1v5M3 15v5a1 1 0 0 0 1 1h5m6 0h5a1 1 0 0 0 1-1v-5',
+  exit: 'M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6',
+  close: 'm5 5 14 14m0-14L5 19',
+}
+interface Props {
+  name: string
+  size?: number
+}
+const { name, size = 21 } = Astro.props
+---
+
+<svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none">
+  {brands[name] ? (
+    <path fill="currentColor" d={brands[name]} />
+  ) : (
+    <path
+      stroke="currentColor"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="1.75"
+      d={paths[name]}
+    />
+  )}
+</svg>

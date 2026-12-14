@@ -1,0 +1,54 @@
+---
+import { siBlender, siOpera } from 'simple-icons'
+import type { SetupGroup } from '../data/uses'
+type Props = { item: SetupGroup['items'][number]['label'] }
+const { item } = Astro.props
+
+// Glyphs share a 24-unit box and round end caps. Brands use their own paths.
+const paths: Record<string, string> = {
+  CPU: 'M7 5.5h10q1.5 0 1.5 1.5v10q0 1.5-1.5 1.5H7q-1.5 0-1.5-1.5V7q0-1.5 1.5-1.5ZM9 9h6v6H9z M8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3M19 8h3m-3 4h3m-3 4h3',
+  GPU: 'M2 4v15m0-13h18a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H2m5.5 0v2.5H17V17 M6 11.5a2.4 2.4 0 1 0 4.8 0 2.4 2.4 0 1 0-4.8 0Zm8 0a2.4 2.4 0 1 0 4.8 0 2.4 2.4 0 1 0-4.8 0Z',
+  Memory:
+    'M2 7a1 1 0 0 1 1-1h18q1 0 1 1v8H2V7ZM5.5 9v3m4.3-3v3m4.3-3v3m4.3-3v3M4 15v3m3-3v3m3-3v3m5-3v3m3-3v3m3-3v3',
+  Board: 'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM7 7h6v6H7zM17 6v7M7 17h5M17 17h.1',
+  'Boot drive': 'M3 8h18v2a2 2 0 1 0 0 4v2H3q-1 0-1-1V9q0-1 1-1ZM5 8v8m3-5v2m3-2v2m3-2v2',
+  Storage:
+    'M2 14l3.5-9q.3-1 1.8-1h9.4q1.5 0 1.8 1l3.5 9v4q0 2-2 2H4q-2 0-2-2ZM2 14h20M6 17h.1m3 0h.1M16 17h2',
+  Cooler:
+    'M12 9.5a2.5 2.5 0 1 0 .1 0ZM11 9.5C9 4 11 1 15 2c5 1-1 4-1.5 8.2M14.5 11C20 9 23 11 22 15c-1 5-4-1-8.2-1.5M13 14.5C15 20 13 23 9 22c-5-1 1-4 1.5-8.2M9.5 13C4 15 1 13 2 9c1-5 4 1 8.2 1.5',
+  PSU: 'M7 3v5m10-5v5M5 8h14v4a7 7 0 0 1-14 0ZM12 19v3M13 10.5l-2.5 2.6h3L11 16',
+  Case: 'M6 5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v15H6ZM9 7h3m3 0h.1M8 20v2m8-2v2M12 11a3 3 0 1 0 .1 0Z',
+  Display: 'M3 4h18q1 0 1 1v11q0 1-1 1H3q-1 0-1-1V5q0-1 1-1ZM12 17v3.5M7 21h10',
+  Secondary: 'M7 6.5V4q0-1 1-1h13q1 0 1 1v9q0 1-1 1h-2M3 9h13v10H3q-1 0-1-1v-8q0-1 1-1ZM9 19v2M6 21h6',
+  TV: 'M2 5h20v13H2ZM7 18l-2 3M17 18l2 3M9 10l2-2m-2 6 6-6',
+  Keyboard:
+    'M3 6h18q1 0 1 1v10q0 1-1 1H3q-1 0-1-1V7q0-1 1-1ZM5 9h.1m3.45 0h.1m3.45 0h.1m3.45 0h.1m3.45 0h.1M5 12h.1m3.45 0h.1m3.45 0h.1m3.45 0h.1m3.45 0h.1M8 15h8',
+  Mouse: 'M5.5 9A6.5 6.5 0 0 1 18.5 9v6a6.5 6.5 0 0 1-13 0ZM12 6.5v3m0-7V4',
+  Headphones:
+    'M3 15v-3a9 9 0 0 1 18 0v3M5 13h2v8H5q-2 0-2-2v-4q0-2 2-2ZM19 13h-2v8h2q2 0 2-2v-4q0-2-2-2Z',
+  Speakers:
+    'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2ZM12 11a3.7 3.7 0 1 0 .1 0ZM12 6a1 1 0 1 0 .1 0Z',
+  Mic: 'M9 5a3 3 0 0 1 6 0v7a3 3 0 1 1-6 0ZM5 11a7 7 0 0 0 14 0M12 18v4M9 22h6',
+  'Coding agent':
+    'M8 18H7a5 5 0 0 1-1-9.9A6.6 6.6 0 0 1 18.7 9 4.5 4.5 0 0 1 18 18h-1M9 12l2.5 2.5L9 17M13.5 17H16',
+  OS: 'M3 4.5l18-2v19l-18-2zM11 4v16M3 12h18',
+  Editor: 'M16 3 9 10 5 7 2 9l4.7 3L2 15l3 2 4-3 7 7 5-2V5ZM16 3v18M9 10l7-4M9 14l7 4',
+  Terminal: 'M3 4h18q1 0 1 1v14q0 1-1 1H3q-1 0-1-1V5q0-1 1-1ZM6 9l3 3-3 3m6 0h5',
+  'Local models': 'M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5',
+}
+const brand = item === 'Browser' ? siOpera : item === 'Art' ? siBlender : null
+---
+
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  {brand ? (
+    <path d={brand.path} fill="currentColor" />
+  ) : (
+    <path
+      d={paths[item]}
+      stroke="currentColor"
+      stroke-width="1.55"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  )}
+</svg>

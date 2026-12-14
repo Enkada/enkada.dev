@@ -1,685 +1,281 @@
 ---
-import { Image, getImage } from 'astro:assets'
-import { getCollection, render } from 'astro:content'
-import Base from '@/layouts/Base.astro'
-import PageShell from '@/components/PageShell.astro'
-import BackToTop from '@/components/BackToTop.astro'
+import Exhibit from '../../components/Exhibit.astro'
+import Layout from '../../layouts/Layout.astro'
+import Icon from '../../components/Icon.astro'
+import ProjectPreview from '../../components/ProjectPreview.astro'
+import ProjectGallery from '../../components/ProjectGallery.astro'
+import { projects } from '../../data/projects'
 
-export async function getStaticPaths() {
-	const projects = await getCollection('projects')
-	return projects.map((project) => ({
-		params: { slug: project.id },
-		props: { project },
-	}))
+export function getStaticPaths() {
+  return projects.map((project, index) => ({
+    params: { slug: project.slug },
+    props: { project, next: projects[(index + 1) % projects.length] },
+  }))
 }
 
-const { project } = Astro.props
-const { Content } = await render(project)
-const { title, tagline, era, year, origin, stack, builtWith, status, links, cover, screenshots, draft } =
-	project.data
-
-const eraMeta = {
-	before: { label: 'Before AI', hue: 40 },
-	with: { label: 'With AI', hue: 158 },
-}[era]
-
-const statusLabel = { active: 'Active', abandoned: 'Abandoned' }[status]
-const demoLabel = project.id === 'enkada-dev' ? 'Open the site' : 'Open the demo'
-
-/* Near-full-size renditions for the lightbox; thumbnails link to these so the
-   viewer (and the no-JS fallback of opening the link) gets a clean image.
-   Widths are clamped to the source — sharp happily upscales otherwise. */
-const fullShots = await Promise.all(
-	screenshots.map((shot) =>
-		getImage({ src: shot, width: Math.min(1920, shot.width), quality: 92, format: 'webp' })
-	)
-)
-
-/* Per-project link preview, so the six project URLs don't all unfurl as the
-   same site-wide card. jpeg rather than webp: Telegram and Discord are the
-   scrapers that matter here and webp support across them is uneven. The crop
-   is top-anchored to match how covers are framed everywhere else on the site
-   (`object-position: top center`).
-
-   Base hardcodes og:image:width/height at 1200x630, and Astro's sharp service
-   sets `withoutEnlargement` whenever `fit` is given — so a cover smaller than
-   1200x630 would silently produce a card that lies about its own size. Every
-   cover currently clears that bar; a smaller one would need upscaling first. */
-const ogCard = cover
-	? await getImage({
-			src: cover,
-			width: 1200,
-			height: 630,
-			fit: 'cover',
-			position: 'top',
-			quality: 85,
-			format: 'jpeg',
-		})
-	: null
+const { project, next } = Astro.props
+const { title, summary, year, date, build, status, category, links, story, screens } = project
+const published =
+  date && new Date(date).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
 ---
 
-<Base
-	title={`${title} · Enkada`}
-	description={tagline}
-	ogTitle={`${title} · ${tagline}`}
-	ogImage={ogCard ? new URL(ogCard.src, Astro.site).href : undefined}
-	ogImageType={ogCard ? 'image/jpeg' : undefined}
->
-	<PageShell
-		title={title}
-		subtitle={`${eraMeta.label} · ${year} · ${origin}`}
-		backHref="/projects"
-		backLabel="All projects"
-	>
-		<div class="project" style={`--era-hue: ${eraMeta.hue}`}>
-			<div class:list={['project__top', { 'project__top--bare': !cover }]}>
-				{
-					cover && (
-						<figure class="project__hero">
-							<Image
-								class="project__hero-img"
-								src={cover}
-								width={Math.min(1600, cover.width)}
-								quality={95}
-								format="webp"
-								alt={`${title} screenshot`}
-								loading="eager"
-								fetchpriority="high"
-							/>
-						</figure>
-					)
-				}
-
-				<aside class="project__plaque" aria-label="Project facts">
-					<dl class="project__facts">
-						<div class="project__fact">
-							<dt class="label">Year</dt>
-							<dd class="project__value">{year}</dd>
-						</div>
-						<div class="project__fact">
-							<dt class="label">Origin</dt>
-							<dd class="project__value">{origin}</dd>
-						</div>
-						<div class="project__fact">
-							<dt class="label">Status</dt>
-							<dd class="project__value project__value--status" data-status={status}>{statusLabel}</dd>
-						</div>
-						<div class="project__fact project__fact--stack">
-							<dt class="label">Stack</dt>
-							<dd class="project__stack">
-								{stack.map((tech) => <span class="project__chip">{tech}</span>)}
-							</dd>
-						</div>
-						{
-							builtWith.length > 0 && (
-								<div class="project__fact project__fact--stack">
-									<dt class="label">Built with</dt>
-									<dd class="project__stack">
-										{builtWith.map((model) => (
-											<span class="project__chip">{model}</span>
-										))}
-									</dd>
-								</div>
-							)
-						}
-					</dl>
-					<div class="project__links">
-						{
-							links.demo && (
-								<a class="project__btn project__btn--primary" href={links.demo} target="_blank" rel="noopener">
-									{demoLabel} <span aria-hidden="true">↗</span>
-								</a>
-							)
-						}
-						{
-							links.repo && (
-								<a class="project__btn" href={links.repo} target="_blank" rel="noopener">
-									Source on GitHub <span aria-hidden="true">↗</span>
-								</a>
-							)
-						}
-						{
-							links.extra?.map((link) => (
-								<a class="project__btn" href={link.url} target="_blank" rel="noopener">
-									{link.label} <span aria-hidden="true">↗</span>
-								</a>
-							))
-						}
-					</div>
-					{draft && <p class="project__draft">rough notes · proper write-up pending</p>}
-				</aside>
-			</div>
-
-			<article class="project__article">
-				<Content />
-			</article>
-
-			{
-				screenshots.length > 0 && (
-					<section class="project__gallery" aria-label="Screenshots">
-						<h2 class="label">Screenshots</h2>
-						<div class="project__shots">
-							{screenshots.map((shot, i) => (
-								<a href={fullShots[i]!.src} class="project__shot" data-shot>
-									<Image
-										src={shot}
-										width={Math.min(1100, shot.width)}
-										quality={92}
-										format="webp"
-										alt={`${title} screenshot ${i + 1}`}
-										loading="lazy"
-									/>
-								</a>
-							))}
-						</div>
-					</section>
-				)
-			}
-
-			<footer class="project__end">
-				<a class="project__back" href="/projects">
-					<span aria-hidden="true">←</span>
-					<span>All projects</span>
-				</a>
-			</footer>
-		</div>
-
-		<BackToTop />
-
-		{
-			screenshots.length > 0 && (
-				<dialog class="lightbox" aria-label={`${title} screenshots`}>
-					<img class="lightbox__img" alt="" />
-					<button class="lightbox__btn lightbox__prev" type="button" aria-label="Previous screenshot">
-						←
-					</button>
-					<button class="lightbox__btn lightbox__next" type="button" aria-label="Next screenshot">
-						→
-					</button>
-					<button class="lightbox__btn lightbox__close" type="button" aria-label="Close viewer">
-						✕
-					</button>
-					<span class="lightbox__counter" aria-live="polite"></span>
-				</dialog>
-			)
-		}
-	</PageShell>
-</Base>
-
-<script>
-	document.addEventListener('astro:page-load', () => {
-		const dialog = document.querySelector<HTMLDialogElement>('.lightbox')
-		if (!dialog) return
-
-		const img = dialog.querySelector<HTMLImageElement>('.lightbox__img')!
-		const counter = dialog.querySelector<HTMLElement>('.lightbox__counter')!
-		const shots = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[data-shot]'))
-		let index = 0
-
-		function show(i: number) {
-			index = (i + shots.length) % shots.length
-			const shot = shots[index]!
-			img.src = shot.href
-			img.alt = shot.querySelector('img')?.alt ?? ''
-			counter.textContent = `${index + 1} / ${shots.length}`
-		}
-
-		shots.forEach((shot, i) => {
-			shot.addEventListener('click', (e) => {
-				// Modified clicks keep native anchor behavior (open in new tab etc.)
-				if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return
-				e.preventDefault()
-				show(i)
-				dialog.showModal()
-			})
-		})
-
-		dialog.querySelector('.lightbox__prev')?.addEventListener('click', () => show(index - 1))
-		dialog.querySelector('.lightbox__next')?.addEventListener('click', () => show(index + 1))
-		dialog.querySelector('.lightbox__close')?.addEventListener('click', () => dialog.close())
-
-		// Clicks that land on the dialog itself (not the image or a button) close it
-		dialog.addEventListener('click', (e) => {
-			if (e.target === dialog) dialog.close()
-		})
-
-		dialog.addEventListener('keydown', (e) => {
-			if (e.key === 'ArrowLeft') show(index - 1)
-			if (e.key === 'ArrowRight') show(index + 1)
-		})
-	})
-</script>
-
-<style lang="scss" is:global>
-	.project {
-		display: flex;
-		flex-direction: column;
-		gap: clamp(2rem, 4vh, 3rem);
-
-		/* Hero and plaque share the top row; the article runs full width below.
-		   The hero carries the *card's* aspect ratio, which is what makes the
-		   card ⇄ hero view transition a pure scale — see the project-cover rules
-		   in global.scss. It also means the screenshot arrives near-uncropped
-		   instead of being reduced to its top third by a cinematic band. */
-		&__top {
-			display: grid;
-			grid-template-columns: minmax(0, 1fr) 20rem;
-			gap: clamp(2rem, 4vw, 3.5rem);
-		}
-
-		/* Cover-less projects: the plaque alone, kept to a readable measure */
-		&__top--bare {
-			grid-template-columns: minmax(0, 28rem);
-		}
-
-		&__hero {
-			border-radius: var(--radius);
-			overflow: hidden;
-			border: 1px solid var(--color-border);
-			aspect-ratio: 16 / 8.4;
-			/* Never let a tall plaque stretch the row and pull the frame off the
-			   card's aspect ratio — that is the one thing the morph can't absorb */
-			align-self: start;
-			background: var(--color-surface);
-		}
-
-		/* Geometry identical to .pcard__cover — any difference in fit (a taller
-		   box for a parallax, a base scale) shows up as a double image while the
-		   two snapshots cross-fade */
-		&__hero-img {
-			width: 100%;
-			height: 100%;
-			object-fit: cover;
-			object-position: top center;
-			filter: brightness(0.92);
-		}
-
-		/* ----- the plaque ----------------------------------------------------- */
-
-		/* Stretches to the hero's height; the links are pushed to the bottom
-		   (see &__links) so the extra room reads as intentional, not as a gap */
-		&__plaque {
-			display: flex;
-			flex-direction: column;
-			gap: 1.25rem;
-			padding: 1.4rem;
-			border: 1px solid var(--color-border);
-			border-radius: var(--radius);
-			background:
-				radial-gradient(120% 100% at 100% 0%, hsl(var(--era-hue) 40% 18% / 0.35), transparent 60%),
-				var(--color-surface);
-		}
-
-		/* Spec-sheet rows: label · dotted leader · value, like the Uses page */
-		&__facts {
-			display: flex;
-			flex-direction: column;
-			gap: 0.85rem;
-		}
-
-		&__fact {
-			display: flex;
-			align-items: baseline;
-			gap: 0.6rem;
-
-			dt {
-				font-size: max(var(--fs-floor), 0.62rem);
-				flex-shrink: 0;
-			}
-		}
-
-		/* Value fills the row; its ::before draws the same dot leader as
-		   Skills/Uses (inside the dd — a bare <span> between dt and dd would
-		   be invalid inside a <dl>) */
-		&__value {
-			flex: 1;
-			display: flex;
-			align-items: center;
-			gap: 0.6rem;
-			font-size: 0.88rem;
-			color: var(--color-text);
-			white-space: nowrap;
-
-			&::before {
-				content: '';
-				flex: 1 0 1.5rem;
-				height: 2px;
-				opacity: 0.45;
-				background-image: radial-gradient(circle, var(--color-border-strong) 1px, transparent 1.5px);
-				background-size: 0.7rem 2px;
-			}
-
-			&--status {
-				font-family: var(--font-mono);
-				font-size: max(var(--fs-floor), 0.78rem);
-				color: var(--color-accent);
-			}
-
-			&--status[data-status='abandoned'] {
-				color: var(--color-text-muted);
-			}
-		}
-
-		&__fact--stack {
-			flex-direction: column;
-			align-items: stretch;
-			gap: 0.55rem;
-			margin-top: 0.15rem;
-		}
-
-		&__stack {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 0.4rem;
-		}
-
-		/* Every chip is a fact and every fact is stated at the same volume: the
-		   accent belongs to Status (the one value that changes) and to the
-		   primary link, nowhere else. Stack and Built with are told apart by
-		   their labels, not by colour */
-		&__chip {
-			font-family: var(--font-mono);
-			font-size: max(var(--fs-floor), 0.7rem);
-			color: var(--color-text-muted);
-			border: 1px solid var(--color-border);
-			border-radius: 99px;
-			padding: 0.14rem 0.6rem;
-		}
-
-		&__links {
-			display: flex;
-			flex-direction: column;
-			gap: 0.55rem;
-			margin-top: auto;
-		}
-
-		&__btn {
-			display: flex;
-			align-items: center;
-			justify-content: space-between;
-			gap: 0.5rem;
-			padding: 0.55rem 0.9rem;
-			border-radius: var(--radius-sm);
-			border: 1px solid var(--color-border-strong);
-			font-size: max(var(--fs-floor), 0.85rem);
-			font-weight: 500;
-			color: var(--color-text);
-			transition:
-				border-color 0.25s,
-				background-color 0.25s,
-				color 0.25s;
-
-			&:hover {
-				border-color: hsl(var(--era-hue) 40% 45%);
-				background: var(--color-surface-hover);
-			}
-
-			&--primary {
-				background: hsl(var(--era-hue) 45% 20% / 0.45);
-				border-color: hsl(var(--era-hue) 40% 35%);
-				color: var(--color-text-title);
-
-				&:hover {
-					background: hsl(var(--era-hue) 45% 24% / 0.6);
-					border-color: hsl(var(--era-hue) 45% 50%);
-				}
-			}
-		}
-
-		&__draft {
-			font-family: var(--font-mono);
-			font-size: max(var(--fs-floor), 0.68rem);
-			color: var(--color-text-faint);
-			text-align: center;
-		}
-
-		/* ----- article typography --------------------------------------------- */
-
-		&__article {
-			font-size: 0.98rem;
-			line-height: 1.75;
-			max-width: 46rem;
-
-			p {
-				margin-bottom: 1.1rem;
-			}
-
-			p:last-child {
-				margin-bottom: 0;
-			}
-
-			/* Section headings speak the site's label language */
-			h2 {
-				font: var(--label);
-				/* The shorthand still supplies family and line-height; only the size
-				   is re-stated, because max() cannot live inside the `font` shorthand. */
-				font-size: max(var(--fs-floor), 0.7rem);
-				font-weight: 500;
-				text-transform: uppercase;
-				letter-spacing: 0.22em;
-				color: hsl(var(--era-hue) 45% 62%);
-				margin: 2.4rem 0 1rem;
-			}
-
-			strong {
-				color: var(--color-text-title);
-				font-weight: 600;
-			}
-
-			a {
-				color: var(--color-accent);
-				text-decoration: underline;
-				text-underline-offset: 3px;
-				text-decoration-color: hsl(158 56% 58% / 0.4);
-				transition: text-decoration-color 0.25s;
-
-				&:hover {
-					text-decoration-color: var(--color-accent);
-				}
-			}
-
-			code {
-				font-family: var(--font-mono);
-				/* em, so it tracks the 0.98rem article body — which puts it under 12px
-				   on a phone without the floor */
-				font-size: max(var(--fs-floor), 0.84em);
-				background: var(--color-surface);
-				border: 1px solid var(--color-border);
-				border-radius: 0.3rem;
-				padding: 0.1em 0.35em;
-			}
-
-			ul,
-			ol {
-				margin: 0 0 1.1rem 1.25rem;
-
-				li {
-					margin-bottom: 0.35rem;
-
-					&::marker {
-						color: hsl(var(--era-hue) 45% 55%);
-					}
-				}
-			}
-		}
-
-		/* ----- gallery --------------------------------------------------------- */
-
-		&__gallery {
-			display: flex;
-			flex-direction: column;
-			gap: 1.25rem;
-		}
-
-		/* Masonry columns: screenshots keep their own aspect ratio, uncropped */
-		&__shots {
-			columns: 3;
-			column-gap: 1rem;
-		}
-
-		&__shot {
-			display: block;
-			margin-bottom: 1rem;
-			break-inside: avoid;
-			border-radius: var(--radius-sm);
-			overflow: hidden;
-			border: 1px solid var(--color-border);
-			cursor: zoom-in;
-			transition:
-				border-color 0.3s,
-				transform 0.35s var(--ease-out);
-
-			img {
-				width: 100%;
-				height: auto;
-				filter: brightness(0.88);
-				transition: filter 0.3s;
-			}
-
-			&:hover {
-				border-color: hsl(var(--era-hue) 40% 42%);
-				transform: translateY(-3px);
-
-				img {
-					filter: brightness(1);
-				}
-			}
-		}
-
-		/* Reads as "the article ended here" rather than as a stray link: the
-		   rule closes the piece, and the return trip is already under the
-		   cursor — the floating back-to-top only offers a ride to the header */
-		&__end {
-			display: flex;
-			padding-top: 1.5rem;
-			border-top: 1px solid var(--color-border);
-		}
-
-		&__back {
-			display: inline-flex;
-			align-items: center;
-			gap: 0.5rem;
-			font-family: var(--font-mono);
-			font-size: max(var(--fs-floor), 0.8rem);
-			color: var(--color-text-muted);
-			/* One line of mono is only ~18px tall, short of the 24px minimum target
-			   size. The padding buys the height; the matching negative margin keeps
-			   the link sitting on the rule exactly where it did before. */
-			padding-block: 0.45rem;
-			margin-block: -0.45rem;
-			transition:
-				color 0.25s,
-				gap 0.25s var(--ease-out);
-
-			&:hover {
-				color: var(--color-accent);
-				gap: 0.75rem;
-			}
-		}
-	}
-
-	/* ----- lightbox ---------------------------------------------------------- */
-
-	.lightbox {
-		position: fixed;
-		inset: 0;
-		width: 100vw;
-		height: 100dvh;
-		max-width: none;
-		max-height: none;
-		margin: 0;
-		padding: clamp(1rem, 4vw, 3.5rem);
-		border: none;
-		background: transparent;
-
-		&[open] {
-			display: grid;
-			place-items: center;
-			animation: fade-in 0.25s ease;
-		}
-
-		&::backdrop {
-			background: hsl(170 16% 3% / 0.9);
-			backdrop-filter: blur(8px);
-		}
-
-		&__img {
-			max-width: 100%;
-			max-height: calc(100dvh - clamp(2rem, 8vw, 7rem));
-			width: auto;
-			height: auto;
-			border-radius: var(--radius-sm);
-			border: 1px solid var(--color-border-strong);
-			box-shadow: 0 30px 90px -20px hsl(170 30% 2% / 0.9);
-		}
-
-		&__btn {
-			position: fixed;
-			display: grid;
-			place-items: center;
-			width: 2.75rem;
-			height: 2.75rem;
-			border-radius: 50%;
-			border: 1px solid var(--color-border-strong);
-			background: hsl(168 12% 8% / 0.75);
-			color: var(--color-text);
-			font-size: 1rem;
-			transition:
-				color 0.25s,
-				border-color 0.25s,
-				background-color 0.25s;
-
-			&:hover {
-				color: var(--color-accent);
-				border-color: var(--color-accent-soft);
-				background: var(--color-surface-hover);
-			}
-		}
-
-		&__prev {
-			left: clamp(0.75rem, 2.5vw, 2rem);
-			top: 50%;
-			translate: 0 -50%;
-		}
-
-		&__next {
-			right: clamp(0.75rem, 2.5vw, 2rem);
-			top: 50%;
-			translate: 0 -50%;
-		}
-
-		&__close {
-			top: clamp(0.75rem, 2.5vw, 2rem);
-			right: clamp(0.75rem, 2.5vw, 2rem);
-		}
-
-		&__counter {
-			position: fixed;
-			bottom: clamp(0.75rem, 2.5vw, 1.75rem);
-			left: 50%;
-			translate: -50% 0;
-			font-family: var(--font-mono);
-			font-size: max(var(--fs-floor), 0.75rem);
-			color: var(--color-text-muted);
-		}
-	}
-
-	@media (width < 900px) {
-		.project__top,
-		.project__top--bare {
-			grid-template-columns: 1fr;
-		}
-	}
-
-	@media (width < 900px) {
-		.project__shots {
-			columns: 2;
-		}
-	}
-
-	@media (width < 640px) {
-		.project__shots {
-			columns: 1;
-		}
-	}
+<Layout article title={title} description={summary}>
+  <main class="wrap">
+    <article>
+      <div class="opening">
+        <header>
+          <div class="meta">
+            <a href="/projects/">
+              <Icon name="back" size={16} /> Projects
+            </a>
+            <span>
+              <time datetime={date ?? year}>{published ?? year}</time>
+            </span>
+            <span>{category}</span>
+            {status === 'Archive' && <span>Archived</span>}
+          </div>
+          <h1>{title}</h1>
+          <p class="summary">{summary}</p>
+          {build && (
+            <p class="credit">
+              <span>Built with</span>
+              {build.agent === 'Codex' ? 'Codex · ' : ''}
+              {build.models.join(' · ')}
+            </p>
+          )}
+          <nav aria-label="Project links">
+            {links.map(({ href, label }) => (
+              <a href={href} target={href.startsWith('/') ? undefined : '_blank'} rel="noreferrer">
+                {label === 'GitHub' && <Icon name="github" size={18} />}
+                {label}
+                <Icon name={href.startsWith('/') ? 'right' : 'arrow'} size={15} />
+              </a>
+            ))}
+          </nav>
+        </header>
+        <Exhibit slug={project.slug} />
+      </div>
+      <div class="body">
+        <div class="story">
+          {story.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+        </div>
+        <div class:list={['art', { single: !screens }]}>
+          {screens ? <ProjectGallery project={project} /> : <ProjectPreview project={project} />}
+        </div>
+      </div>
+    </article>
+    <a class="next" href={`/projects/${next.slug}/`}>
+      <small>Next project</small>
+      {next.title}
+      <Icon name="right" size={24} />
+    </a>
+  </main>
+</Layout>
+
+<style>
+  main {
+    padding-block: clamp(24px, 4svh, 64px) clamp(36px, 7svh, 90px);
+  }
+  .opening,
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(2rem, 4vw, 5rem);
+    align-items: center;
+  }
+  .opening {
+    padding-bottom: clamp(2rem, 3.8vw, 4.5rem);
+    border-bottom: 1px solid var(--rule);
+  }
+  .body {
+    align-items: start;
+    padding-block: clamp(2rem, 3.8vw, 4.5rem);
+    /* Firefox otherwise follows the 10px entrance after history restoration. */
+    overflow-anchor: none;
+    animation: story-in 0.5s var(--ease) backwards;
+  }
+  @keyframes story-in {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+  h1 {
+    margin-block: clamp(0.85rem, 1.35vw, 1.6rem);
+    font-size: clamp(3rem, 5.25vw, 6rem);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .summary {
+    font-size: clamp(1.05rem, 1.42vw, 1.5rem);
+    color: var(--secondary);
+    line-height: 1.5;
+    text-wrap: pretty;
+    margin-bottom: clamp(1.2rem, 2.1vw, 2.2rem);
+  }
+  .credit {
+    display: grid;
+    gap: 0.28em;
+    margin-bottom: clamp(1.2rem, 2.1vw, 2.2rem);
+    color: #98e3d3;
+    font: 480 clamp(0.8rem, 1.05vw, 1.05rem)/1.5 var(--mono);
+    text-wrap: pretty;
+  }
+  .credit span {
+    font-size: 0.85em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .meta,
+  a,
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .meta {
+    font: 470 clamp(0.72rem, 1vw, 0.95rem) var(--mono);
+    color: var(--muted);
+    flex-wrap: wrap;
+    gap: 0.5rem 1.05rem;
+  }
+  .meta span::before {
+    content: '/';
+    margin-right: 1.05rem;
+    color: #63817c;
+  }
+  .meta a {
+    padding-block: 0.42rem;
+    color: var(--accent);
+  }
+  .meta a :global(svg),
+  .next :global(svg) {
+    transition: translate 0.3s var(--ease);
+  }
+  .meta a:hover :global(svg) {
+    translate: -3px;
+  }
+  nav {
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+  nav a {
+    color: var(--label);
+    border: 1px solid var(--rule);
+    border-radius: 2rem;
+    padding: 0.62rem 1rem;
+    font-weight: 650;
+    font-size: clamp(0.85rem, 1.02vw, 1.1rem);
+    transition:
+      background-color 0.25s,
+      color 0.25s;
+  }
+  nav a:is(:hover, :focus-visible) {
+    background: var(--panel);
+    color: var(--accent);
+  }
+  .art {
+    position: sticky;
+    top: calc(var(--mast) + 2.5svh);
+    align-self: start;
+  }
+  .single {
+    height: clamp(24rem, min(54vw, 76svh), 58rem);
+  }
+  .story {
+    color: var(--copy);
+    max-width: 62ch;
+    line-height: 1.8;
+    font-size: clamp(1.025rem, 1.3vw, 1.25rem);
+    text-wrap: pretty;
+  }
+  .story p + p {
+    margin-top: 1.05em;
+  }
+  .next {
+    border-top: 1px solid var(--rule);
+    padding-top: clamp(1.5rem, 4svh, 3.5rem);
+    gap: 1.15rem;
+    justify-content: flex-end;
+    font-size: clamp(1.2rem, 2vw, 2rem);
+    font-weight: 660;
+    letter-spacing: -0.04em;
+    transition: color 0.25s;
+  }
+  small {
+    margin-right: auto;
+    font: 450 clamp(0.8rem, 1vw, 1rem) var(--mono);
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+  .next:is(:hover, :focus-visible) {
+    color: var(--accent);
+  }
+  .next:hover :global(svg) {
+    translate: 4px;
+  }
+  @media (max-width: 55rem) {
+    .body,
+    .opening {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.75rem;
+    }
+    .opening {
+      padding-bottom: 1.75rem;
+    }
+    .body {
+      padding-block: 1.75rem 2.8rem;
+    }
+    .opening :global(.studio) {
+      max-width: 34rem;
+      justify-self: center;
+    }
+    .art {
+      position: static;
+    }
+    .single {
+      height: clamp(22rem, 106vw, 31rem);
+    }
+    .meta {
+      gap: 0.45rem 0.7rem;
+    }
+    .meta span::before {
+      margin-right: 0.7rem;
+    }
+    .story {
+      max-width: none;
+    }
+    .next {
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 0.5rem 1rem;
+    }
+    small {
+      width: 100%;
+    }
+    .next :global(svg) {
+      margin-left: auto;
+    }
+  }
+  @media (max-width: 30rem) {
+    .meta {
+      font-size: clamp(0.65rem, 2.8vw, 0.73rem);
+      column-gap: 0.47rem;
+    }
+    .meta span::before {
+      margin-right: 0.47rem;
+    }
+    nav {
+      gap: 0.4rem;
+    }
+    nav a {
+      padding-inline: 0.75rem;
+    }
+    h1 {
+      font-size: clamp(2.5rem, 12vw, 3rem);
+    }
+  }
 </style>

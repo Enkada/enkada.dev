@@ -1,0 +1,259 @@
+.city {
+  position: absolute;
+  width: 100vw;
+  height: 100svh;
+  pointer-events: none;
+  inset: 0;
+  overflow: clip;
+  z-index: auto;
+}
+.exposure {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(111vw, 177.77778svh);
+  aspect-ratio: 16/9;
+  margin-block: auto;
+  max-width: none;
+  z-index: -1;
+  overflow: clip;
+  mask-image:
+    linear-gradient(to right, transparent, #0002 17%, #0005 27%, #000d 40%, black 45%),
+    linear-gradient(to top, #000c 0%, transparent 42%);
+}
+.city img,
+.city video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  object-fit: cover;
+  object-position: right center;
+}
+.city::after {
+  content: '';
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #020e13 0%, #020e13cc 12%, #020e1380 26%, #020e1330 37%, transparent 44%),
+    radial-gradient(ellipse 28% 42% at 23% 46%, #020e13fa, #020e13aa 46%, transparent 83%),
+    radial-gradient(ellipse 20% 12% at 32% 61%, #020e13ad, transparent),
+    linear-gradient(to top, #0312165e, transparent 11%);
+}
+.city video {
+  opacity: 0;
+}
+.city video.visible {
+  opacity: 1;
+}
+[data-motion] {
+  view-transition-name: motion-button;
+  position: absolute;
+  right: clamp(14px, 2.1vw, 52px);
+  bottom: clamp(14px, 3.2svh, 48px);
+  z-index: 1;
+  pointer-events: auto;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: #03101462;
+  box-shadow: inset 0 0 0 1px #e2ffff28;
+  backdrop-filter: blur(7px);
+  transition:
+    background 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
+}
+[data-motion]:is(:focus-visible, :hover) {
+  color: var(--accent);
+  background: #031014bb;
+  box-shadow: inset 0 0 0 1px #8df9d993;
+}
+[data-playing] .play,
+[data-motion]:not([data-playing]) .pause {
+  display: none;
+}
+
+/* The stage never follows the document height. Long routes pull a scrim
+   across the same shot. Keep the control in the header gutter, out of the copy. */
+.city::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(177deg, #020e1399, #020e13d6 32%, #020e13ee);
+  opacity: 0;
+}
+.inside .city::before {
+  opacity: 1;
+}
+@keyframes dim {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+[data-crossing] .city::before {
+  animation: dim 0.32s ease both;
+}
+.home[data-crossing] .city::before {
+  animation-direction: reverse;
+}
+.inside .city {
+  position: absolute;
+  height: var(--mast);
+  width: 100%;
+  overflow: visible;
+}
+.inside .exposure,
+.inside .city::after {
+  position: fixed;
+  height: min(100svh, 62.4375vw);
+  right: auto;
+  left: max(-11vw, calc(100vw - 177.77778svh));
+}
+.inside .city::after {
+  left: 0;
+  width: 100vw;
+  height: 100svh;
+}
+.inside .mast {
+  padding-right: clamp(52px, 5vw, 80px);
+}
+.inside [data-motion] {
+  view-transition-name: mast-motion;
+  position: fixed;
+  z-index: 5;
+  right: calc(max(var(--mast-gutter), (100vw - 1600px) / 2) - (100vw - 100%));
+  top: calc((var(--mast) - 44px) / 2);
+}
+/* Beyond 16:9 the left edge of the frame is visible, including the water. */
+@media (aspect-ratio > 16/9) {
+  .exposure {
+    mask-image: linear-gradient(90deg, transparent, #0003 17%, #0007 27%, #000e 40%, black 45%);
+  }
+}
+@media (max-aspect-ratio: 8/5) {
+  .exposure {
+    mask-image: linear-gradient(transparent, black 8%, black 86%, transparent);
+  }
+  .city::after {
+    background: linear-gradient(90deg, #020e13 0%, #020e13f7 18%, #020e13c9 32%, transparent 54%);
+  }
+}
+@media (max-width: 960px), (max-aspect-ratio: 11/10) {
+  .home .city {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: min(77.51938vw, 450px);
+    grid-row: 2;
+    margin-block: 5px 0;
+    z-index: 0;
+  }
+  .exposure {
+    inset: 0 auto 0 max(0px, (100vw - 780px) / 2);
+    width: min(100vw, 780px);
+    height: min(77.51938vw, 450px);
+
+    mask-image: linear-gradient(transparent 0%, black 12%, black 84%, transparent 100%);
+  }
+  .city::after {
+    background: linear-gradient(to right, #020e1345, transparent 23%);
+  }
+  .home [data-motion] {
+    right: max(4.7vw, (100vw - 732px) / 2);
+    bottom: 6%;
+  }
+
+  .inside .exposure {
+    top: var(--city-start);
+    bottom: auto;
+  }
+  .inside .city::before {
+    background: #020e13db;
+  }
+  .home .city {
+    align-self: center;
+  }
+  body {
+    --top: clamp(24px, 5.7vw, 50px);
+    --title: clamp(4rem, 20.8vw, 8rem);
+    --facts: clamp(0.7rem, 2.9vw, 1rem);
+    --city-start: calc(var(--top) + var(--title) + var(--facts) * 2.1 + 5px);
+  }
+}
+@media (max-width: 390px) and (min-width: 375px) and (max-height: 820px) {
+  body {
+    --top: 17px;
+  }
+}
+@media (max-width: 450px) {
+  .inside .mast {
+    padding-right: 45px;
+  }
+  .inside [data-motion] {
+    width: 36px;
+    height: 36px;
+    top: calc((var(--mast) - 36px) / 2);
+  }
+  .inside [data-motion] svg {
+    width: 16px;
+  }
+}
+@media (max-width: 366px) {
+  .inside .mast nav {
+    gap: 2.8vw;
+  }
+  .inside .return svg {
+    display: none;
+  }
+}
+/* A sparse near layer keeps individual streaks fine even on a large display. */
+.showers {
+  pointer-events: none;
+  position: absolute;
+  inset: 0 -10%;
+  transform: skewX(-6deg);
+  opacity: 0.46;
+  mask-image: linear-gradient(100deg, transparent 20%, black 66%);
+}
+.showers::before,
+.showers::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(100% + var(--tile));
+  background: url('/city/showers.webp') 0 bottom / var(--tile) var(--tile);
+  --tile: clamp(22rem, 39vw, 50rem);
+}
+.showers::after {
+  --tile: clamp(29rem, 62vw, 80rem);
+  opacity: 0.66;
+  background-position: 65% top;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .visible + .showers::before,
+  .visible + .showers::after {
+    animation: drizzle 0.89s linear infinite paused;
+  }
+  .visible + .showers::after {
+    animation-duration: 0.73s;
+  }
+  .city[data-moving] .visible + .showers::before,
+  .city[data-moving] .visible + .showers::after {
+    animation-play-state: running;
+  }
+}
+@keyframes drizzle {
+  to {
+    transform: translateY(var(--tile));
+  }
+}

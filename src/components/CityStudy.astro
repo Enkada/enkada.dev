@@ -1,0 +1,191 @@
+---
+import type { ProjectImage } from '../data/projects'
+interface Props {
+  clay: ProjectImage
+  frame: ProjectImage
+}
+const { clay, frame } = Astro.props
+---
+
+<city-study>
+  <div class="frame">
+    <img
+      {...frame}
+      srcset={`/thumb/study-frame.webp 960w, ${frame.src} ${frame.width}w`}
+      sizes="(max-width: 760px) 88vw, 100vw"
+      draggable="false"
+      loading="lazy"
+      fetchpriority="low"
+    />
+    <img
+      class="clay"
+      {...clay}
+      srcset={`/thumb/study-clay.webp 960w, ${clay.src} ${clay.width}w`}
+      sizes="(max-width: 760px) 88vw, 100vw"
+      draggable="false"
+      loading="lazy"
+      fetchpriority="low"
+    />
+    <span class="divider" aria-hidden="true">
+      <svg
+        width="28"
+        height="24"
+        viewBox="0 0 28 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M10 7 5 12l5 5M18 7l5 5-5 5" />
+      </svg>
+    </span>
+    <input
+      type="range"
+      min="0"
+      max="100"
+      value="44"
+      aria-label="Reveal the clay model over the finished frame"
+    />
+  </div>
+  <div class="legend" aria-hidden="true">
+    <span>Clay model</span>
+    <span>Final frame</span>
+  </div>
+</city-study>
+
+<script>
+  class CityStudy extends HTMLElement {
+    connectedCallback() {
+      const control = this.querySelector('input')!
+      // A native range jumps on touch-down, even if the gesture turns into
+      // vertical page scrolling. Wait for a tap or an intentional drag.
+      let touch: PointerEvent | undefined
+      let previous = control.value
+      function settle() {
+        touch = undefined
+        draw()
+      }
+      control.onpointerdown = (event) => {
+        if (event.pointerType === 'touch') {
+          previous = control.value
+          touch = event
+        }
+      }
+      control.onpointermove = (event) => {
+        if (
+          touch &&
+          Math.abs(event.clientX - touch.clientX) > Math.max(6, Math.abs(event.clientY - touch.clientY))
+        )
+          settle()
+      }
+      control.onpointercancel = () => {
+        if (touch) control.value = previous
+        settle()
+      }
+      control.onpointerup = settle
+      const draw = () => {
+        if (touch) return
+        this.style.setProperty('--divide', control.value + '%')
+        control.setAttribute(
+          'aria-valuetext',
+          control.value + '% clay model, ' + (100 - control.valueAsNumber) + '% final frame',
+        )
+      }
+      control.oninput = draw
+      draw()
+      this.setAttribute('ready', '')
+    }
+  }
+  customElements.define('city-study', CityStudy)
+</script>
+
+<style>
+  /* Both original stills remain independent links in the gallery without JS. */
+  city-study {
+    display: block;
+    --divide: 44%;
+  }
+  city-study:not([ready]) input,
+  city-study:not([ready]) svg {
+    display: none;
+  }
+  .frame {
+    border-radius: clamp(14px, 1.8vw, 30px);
+    overflow: clip;
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: var(--panel);
+    isolation: isolate;
+  }
+  .frame:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+  img {
+    width: 100%;
+    position: absolute;
+    inset: 0;
+    user-select: none;
+    pointer-events: none;
+  }
+  .clay {
+    clip-path: inset(0 calc(100% - var(--divide)) 0 0);
+  }
+  .divider {
+    position: absolute;
+    inset: 0 auto 0 var(--divide);
+    translate: -50% 0;
+    width: 2px;
+    background: #e2fffa;
+    box-shadow: 0 0 14px #06252ac9;
+  }
+  .divider svg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    border-radius: 50%;
+    padding: 6px;
+    width: 42px;
+    height: 42px;
+    background: #082022;
+    box-shadow:
+      0 0 0 2px #e2fffa,
+      0 2px 10px #0005;
+    transition:
+      color 0.18s,
+      background-color 0.18s;
+  }
+  .frame:is(:hover, :focus-within) svg {
+    color: #042827;
+    background: var(--accent);
+  }
+  input {
+    appearance: none;
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: ew-resize;
+    touch-action: pan-y pinch-zoom;
+  }
+  input::-webkit-slider-thumb {
+    appearance: none;
+    width: 1px;
+    height: 100%;
+  }
+  input::-moz-range-thumb {
+    width: 1px;
+    border: 0;
+  }
+  .legend {
+    display: flex;
+    justify-content: space-between;
+    color: var(--secondary);
+    font: 480 clamp(0.78rem, 0.97vw, 1rem) var(--mono);
+    margin: 0.8rem 0.2rem 0;
+  }
+</style>

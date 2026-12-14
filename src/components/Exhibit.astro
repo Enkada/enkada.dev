@@ -1,0 +1,150 @@
+---
+interface Props {
+  slug: string
+  priority?: boolean
+}
+const { slug, priority = true } = Astro.props
+---
+
+<div class="studio" data-subject={slug} aria-hidden="true">
+  <img
+    src={`/exhibits/${slug}.webp`}
+    srcset={`/thumb/model-${slug}.webp 768w, /exhibits/${slug}.webp 1440w`}
+    sizes="(max-width: 880px) 87vw, min(42vw, 780px)"
+    width="1440"
+    height="900"
+    alt=""
+    loading={priority ? 'eager' : 'lazy'}
+    fetchpriority={priority ? 'high' : 'low'}
+    decoding={priority ? 'sync' : 'async'}
+  />
+</div>
+
+<script>
+  // Promote only the chosen miniature into the shared animation. Promoting
+  // the entire shelf makes the other objects float above a fading page.
+  function choose(page: Document, from: URL, to: URL) {
+    const listing = '/projects/'
+    const article = from.pathname === listing ? to : to.pathname === listing ? from : null
+    const slug = article?.pathname.match(/^\/projects\/([\w-]+)\/$/)?.[1]
+    for (const model of page.querySelectorAll<HTMLElement>('[data-subject]')) {
+      model.toggleAttribute('data-shared', model.dataset.subject === slug)
+    }
+  }
+  document.addEventListener('astro:before-preparation', ({ from, to }) => choose(document, from, to))
+  document.addEventListener('astro:before-swap', ({ from, to, newDocument, navigationType }) => {
+    choose(newDocument, from, to)
+    // History restores scroll, but rebuilding the list discards keyboard focus.
+    if (navigationType === 'traverse') {
+      const chosen = newDocument.querySelector<HTMLElement>(
+        `[data-project]:has([data-shared]), a.next[href="${CSS.escape(from.pathname)}"]`,
+      )
+      if (chosen)
+        document.addEventListener('astro:after-swap', () => chosen.focus({ preventScroll: true }), {
+          once: true,
+        })
+    }
+  })
+</script>
+
+<style>
+  /* Pool of light and a tabletop contact shadow behind the transparent render.
+     The model stays still while the reflection brightens under the pointer. */
+  .studio {
+    --lamp: 65 193 161;
+    isolation: isolate;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 1.91;
+    border-radius: clamp(16px, 1.8vw, 2rem);
+    background:
+      radial-gradient(ellipse 66% 85% at 50% 105%, rgb(var(--lamp) / 0.23), transparent),
+      radial-gradient(ellipse 74% 112% at 60% -24%, rgb(var(--lamp) / 0.19), transparent),
+      linear-gradient(165deg, #0d1e23, #07141b 57%, #0c2027);
+    box-shadow: inset 0 0 0 1px #bde8df1c;
+    transition: box-shadow 0.3s;
+  }
+  .studio[data-subject='tg-ai-userbot'] {
+    --lamp: 106 199 161;
+  }
+  .studio[data-subject='last-train'] {
+    --lamp: 82 173 229;
+  }
+  .studio[data-subject='enkada-dev'] {
+    --lamp: 105 196 218;
+  }
+  .studio[data-subject='dotan-stats'] {
+    --lamp: 204 164 112;
+  }
+  .studio[data-subject='attendance'] {
+    --lamp: 129 158 235;
+  }
+  .studio[data-subject='web-forum'] {
+    --lamp: 100 221 200;
+  }
+  .studio[data-subject='hedgehog'] {
+    --lamp: 186 166 121;
+  }
+  .studio::before,
+  .studio::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .studio::before {
+    background:
+      radial-gradient(ellipse 36% 12% at var(--centre, 49%) 84%, #02070ae8, transparent),
+      radial-gradient(ellipse 70% 40% at 38% 100%, rgb(var(--lamp) / 0.11), transparent);
+  }
+  .studio::after {
+    background: radial-gradient(
+      ellipse 52% 76% at var(--x, 52%) var(--y, 55%),
+      rgb(var(--lamp) / 0.28),
+      transparent
+    );
+    opacity: 0;
+    transition: opacity 0.32s ease;
+  }
+  .studio img {
+    width: min(81%, 46rem);
+    filter: drop-shadow(0 1.15rem 1rem #0005);
+    transition: filter 0.35s;
+  }
+  .studio[data-shared] img {
+    view-transition-name: miniature;
+  }
+  :global([data-project]:is(:focus-visible, :hover)) .studio {
+    box-shadow: inset 0 0 0 1px rgb(var(--lamp) / 0.55);
+  }
+  :global([data-project]:is(:focus-visible, :hover)) .studio::after {
+    opacity: 1;
+  }
+  :global([data-project]:is(:focus-visible, :hover)) img {
+    filter: drop-shadow(0 1.15rem 1rem #0006) brightness(1.09);
+  }
+  :global(::view-transition-group(miniature)) {
+    z-index: 3;
+    animation-duration: 400ms;
+    animation-timing-function: cubic-bezier(0.25, 0.68, 0.26, 1);
+  }
+  :global(::view-transition-old(miniature)),
+  :global(::view-transition-new(miniature)) {
+    animation-duration: 245ms;
+    animation-delay: 0s;
+    animation-timing-function: ease;
+    mix-blend-mode: plus-lighter;
+  }
+  @media (max-width: 46rem) {
+    .studio {
+      aspect-ratio: 1.68;
+    }
+    .studio img {
+      width: 92%;
+    }
+  }
+</style>

@@ -1,0 +1,113 @@
+---
+import { ClientRouter } from 'astro:transitions'
+import '../styles/global.css'
+import '../styles/city.css'
+import City from '../components/City.astro'
+import Icon from '../components/Icon.astro'
+
+interface Props {
+  title?: string
+  description: string
+  article?: boolean
+  noindex?: boolean
+}
+const { title, description, article, noindex } = Astro.props
+const home = !title
+const heading = home ? 'Enkada — Software engineer' : title + ' · Enkada'
+const links = [
+  ['Projects', '/projects/'],
+  ['Uses', '/uses/'],
+  ['Fumos', '/fumo/'],
+]
+const path = Astro.url.pathname
+const canonical = new URL(path, Astro.site)
+const cover = new URL(
+  '/share/' + (path.split('/').filter(Boolean).at(-1) ?? 'home') + '.jpg',
+  Astro.site,
+)
+const coverAlt = home
+  ? 'Enkada above a night train passing a lit café on the canal'
+  : title + ' on enkada.dev'
+// Separate snapshots prevent morphing between pages of different lengths.
+const pageView = 'page' + path.replace(/[^a-z0-9-]/gi, '-')
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#041116" />
+    <meta name="description" content={description} />
+    <title>{heading}</title>
+    <link rel="icon" href="/icon.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="sitemap" type="application/xml" href="/sitemap-index.xml" />
+    {noindex ? (
+      <meta name="robots" content="noindex" />
+    ) : (
+      <>
+        <link rel="canonical" href={canonical} />
+        <meta property="og:title" content={heading} />
+        <meta property="og:site_name" content="Enkada" />
+        <meta property="og:locale" content="en_US" />
+        <meta property="og:type" content={article ? 'article' : 'website'} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:image" content={cover} />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={coverAlt} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={heading} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={cover} />
+        <meta name="twitter:image:alt" content={coverAlt} />
+      </>
+    )}
+    <ClientRouter fallback="swap" />
+    <slot name="head" />
+  </head>
+  <body class={home ? 'home' : 'inside'} style={{ '--page-view': pageView }}>
+    <City />
+    {!home && (
+      <header class="topbar">
+        <div class="mast wrap">
+          <a class="return" href="/" aria-label="Enkada home">
+            <Icon name="back" size={19} /> Enkada
+          </a>
+          <nav aria-label="Main">
+            {links.map(([name, url]) => (
+              <a
+                href={url}
+                aria-current={path === url ? 'page' : path.startsWith(url) ? 'location' : undefined}
+              >
+                {name}
+              </a>
+            ))}
+          </nav>
+        </div>
+      </header>
+    )}
+    <slot />
+    <script>
+      // One listener across route swaps. Leave keyboard and touch illumination static.
+      const movable = matchMedia('(any-hover: hover) and (prefers-reduced-motion: no-preference)')
+      document.addEventListener(
+        'pointermove',
+        (event) => {
+          if (event.pointerType !== 'mouse' || !movable.matches || !(event.target instanceof Element))
+            return
+          const lamp = event.target.closest<HTMLElement>('.chapters a, [data-project] .studio')
+          if (!lamp) return
+          const bounds = lamp.getBoundingClientRect()
+          lamp.style.setProperty('--x', ((event.clientX - bounds.left) / bounds.width) * 72 + 14 + '%')
+          lamp.style.setProperty('--y', ((event.clientY - bounds.top) / bounds.height) * 58 + 28 + '%')
+        },
+        { passive: true },
+      )
+    </script>
+  </body>
+</html>
