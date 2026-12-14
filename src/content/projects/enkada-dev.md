@@ -8,8 +8,8 @@ stack: [Astro, TypeScript, SCSS]
 builtWith: [Claude Fable 5, Claude Opus 5]
 status: active
 links:
-  demo: https://enkada.dev
-  repo: https://github.com/Enkada/enkada.dev
+  demo: https://projects.enkada.dev/enkada-dev/
+  repo: https://github.com/Enkada/enkada.dev/tree/v2025
 cover: ../../assets/projects/enkada-dev/cover.png
 darkCover: true
 order: 1

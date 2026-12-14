@@ -25,8 +25,8 @@ const {
 	ogImageType = 'image/png',
 } = Astro.props
 
-const canonical = new URL(Astro.url.pathname, Astro.site)
-const ogImage = ogImageProp ?? new URL('/og.png', Astro.site).href
+const canonical = new URL(Astro.url.pathname === '/enkada-dev' ? '/enkada-dev/' : Astro.url.pathname, Astro.site)
+const ogImage = ogImageProp ?? new URL('/enkada-dev/og.png', Astro.site).href
 // The site-wide card really does say "software engineer"; a page-supplied one
 // doesn't, so describe that by what it is instead of repeating a fixed claim.
 const ogImageAlt = ogImageProp ? ogTitle : 'Enkada — software engineer'
@@ -36,15 +36,15 @@ const ogImageAlt = ogImageProp ? ogTitle : 'Enkada — software engineer'
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
-		<link rel="icon" type="image/png" sizes="32x32" href="/icon.png" />
+		<link rel="icon" type="image/png" sizes="32x32" href="/enkada-dev/icon.png" />
 		<!-- iOS ignores rel=icon; without this a home-screen bookmark gets a page screenshot -->
-		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="apple-touch-icon" href="/enkada-dev/apple-touch-icon.png" />
 		<!-- manifest.json, not the conventional site.webmanifest: nginx serves this
 		     file directly (see public/.htaccess for the split) and its mime.types has
 		     no entry for .webmanifest, so that name goes out as
 		     application/octet-stream. A .json extension gets application/json, which
 		     browsers accept for a manifest. Renaming it back breaks the MIME type. -->
-		<link rel="manifest" href="/manifest.json" />
+		<link rel="manifest" href="/enkada-dev/manifest.json" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="color-scheme" content="dark" />
@@ -52,7 +52,7 @@ const ogImageAlt = ogImageProp ? ogTitle : 'Enkada — software engineer'
 		<meta name="author" content="Kirill" />
 		<meta name="description" content={description} />
 		<link rel="canonical" href={canonical} />
-		<link rel="sitemap" href="/sitemap-index.xml" />
+		<meta name="robots" content="noindex" />
 
 		<!-- rel=me: claims these profiles as the same identity the page footer links to -->
 		<link rel="me" href="https://github.com/Enkada" />
@@ -129,7 +129,7 @@ const ogImageAlt = ogImageProp ? ogTitle : 'Enkada — software engineer'
 			   selector would let a future `hedgehog-2` card answer to `hedgehog`
 			   and morph the wrong cover. */
 			const cardFrame = (slug: string) =>
-				document.querySelector<HTMLElement>(`.pcard__link[href="/projects/${slug}"] .pcard__media`)
+				document.querySelector<HTMLElement>(`.pcard__link[href="/enkada-dev/projects/${slug}"] .pcard__media`)
 			const heroFrame = () => document.querySelector<HTMLElement>('.project__hero')
 			let coverMorph: 'to-detail' | 'to-index' | null = null
 			let coverSlug = ''
@@ -156,8 +156,8 @@ const ogImageAlt = ogImageProp ? ogTitle : 'Enkada — software engineer'
 
 				const to = (event as Event & { to?: URL }).to
 				if (!to) return
-				const here = location.pathname.replace(/\/+$/, '') || '/'
-				const target = to.pathname.replace(/\/+$/, '') || '/'
+				const here = location.pathname.slice('/enkada-dev'.length).replace(/\/+$/, '') || '/'
+				const target = to.pathname.slice('/enkada-dev'.length).replace(/\/+$/, '') || '/'
 				const targetSlug = target.match(PROJECT_RE)?.[1]
 				const hereSlug = here.match(PROJECT_RE)?.[1]
 

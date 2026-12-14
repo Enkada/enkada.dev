@@ -1,26 +1,26 @@
 {
 	"name": "Enkada",
 	"short_name": "Enkada",
-	"start_url": "/",
-	"scope": "/",
+	"start_url": "/enkada-dev/",
+	"scope": "/enkada-dev/",
 	"display": "standalone",
 	"background_color": "#0a0f0d",
 	"theme_color": "#0a0f0d",
 	"icons": [
 		{
-			"src": "/icon.png",
+			"src": "/enkada-dev/icon.png",
 			"sizes": "32x32",
 			"type": "image/png",
 			"purpose": "any"
 		},
 		{
-			"src": "/apple-touch-icon.png",
+			"src": "/enkada-dev/apple-touch-icon.png",
 			"sizes": "180x180",
 			"type": "image/png",
 			"purpose": "any"
 		},
 		{
-			"src": "/icon-maskable.png",
+			"src": "/enkada-dev/icon-maskable.png",
 			"sizes": "512x512",
 			"type": "image/png",
 			"purpose": "maskable"

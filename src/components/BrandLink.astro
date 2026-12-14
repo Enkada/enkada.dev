@@ -15,7 +15,7 @@ interface Props {
 	label?: string
 }
 
-const { class: className, href = '/', label = 'Enkada' } = Astro.props
+const { class: className, href = '/enkada-dev/', label = 'Enkada' } = Astro.props
 ---
 
 <a {href} class:list={['brand', 'vt-brand', className]}>
