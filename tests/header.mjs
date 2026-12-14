@@ -32,6 +32,18 @@ export async function checkHeaderReturn(page) {
   await home.focus()
   await page.keyboard.press('Enter')
   await page.waitForFunction(() => window.headerHeld)
+  // The navigation dissolve is nearly over, but the lettering is still
+  // revealing. A clip on the SVG or heading would cut off the outer shadow.
+  const layers = await page.locator('.identity h1').evaluate((heading) => {
+    const wordmark = heading.querySelector('.name')
+    return {
+      heading: getComputedStyle(heading).clipPath,
+      wordmark: getComputedStyle(wordmark).clipPath,
+      revealing: getComputedStyle(wordmark.querySelector(':scope > use')).clipPath !== 'none',
+      city: getComputedStyle(document.querySelector('.exposure')).filter,
+    }
+  })
+  assert.deepEqual(layers, { heading: 'none', wordmark: 'none', revealing: true, city: 'none' })
   const skyline = async () => {
     const strip = await page.screenshot({ clip: { x: 0, y: 0, width: 1424, height: 80 } })
     return sharp(strip).removeAlpha().raw().toBuffer()

@@ -8,6 +8,7 @@
   z-index: auto;
 }
 .exposure {
+  --soft-focus: blur(4px);
   position: absolute;
   inset: 0 0 0 auto;
   width: min(111vw, 177.77778svh);
@@ -92,19 +93,45 @@
 .inside .city::before {
   opacity: 1;
 }
+/* The poster, train and near rain share a single focal plane. Keep the
+   controls and sticky header outside it, including during view transitions. */
+.inside .exposure {
+  filter: var(--soft-focus);
+}
+@keyframes defocus {
+  from {
+    filter: none;
+  }
+}
+@keyframes refocus {
+  from {
+    filter: var(--soft-focus);
+  }
+}
 @keyframes dim {
   from {
     opacity: 0;
   }
-  to {
+}
+@keyframes brighten {
+  from {
     opacity: 1;
   }
 }
-[data-crossing] .city::before {
-  animation: dim 0.32s ease both;
+/* The city survives the swap. Changing direction on a finished animation
+   doesn't restart it in Firefox, so each crossing gets its own name. */
+[data-crossing] .city::before,
+[data-crossing] .exposure {
+  animation: dim 0.32s ease backwards;
+}
+[data-crossing] .exposure {
+  animation-name: defocus;
 }
 .home[data-crossing] .city::before {
-  animation-direction: reverse;
+  animation-name: brighten;
+}
+.home[data-crossing] .exposure {
+  animation-name: refocus;
 }
 .inside .city {
   position: absolute;
@@ -158,7 +185,10 @@
     margin-block: 5px 0;
     z-index: 0;
   }
-  .exposure {
+  /* Match the desktop rule's specificity so the retained city keeps its
+     phone crop when it switches from the grid to the fixed background. */
+  .home .exposure,
+  .inside .exposure {
     inset: 0 auto 0 max(0px, (100vw - 780px) / 2);
     width: min(100vw, 780px);
     height: min(77.51938vw, 450px);

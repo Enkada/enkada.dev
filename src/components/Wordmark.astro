@@ -46,6 +46,30 @@
     max-width: 90vw;
     filter: drop-shadow(0 0.015em 0.0035em #158881) drop-shadow(0 0 0.19em #2df9bc1a);
   }
+  @media (prefers-reduced-motion: no-preference) {
+    /* Clip only the ink so the glow can spread past the reveal.
+       Fade the whole SVG to keep the letter edges sharp during the wipe. */
+    .name,
+    .name > use {
+      animation: lettering 540ms var(--ease) backwards;
+    }
+    .name > use {
+      animation-name: reveal;
+    }
+    @keyframes lettering {
+      from {
+        opacity: 0;
+      }
+    }
+    @keyframes reveal {
+      from {
+        clip-path: inset(-5% 100% -5% -5%);
+      }
+      to {
+        clip-path: inset(-5% -12% -5% -5%);
+      }
+    }
+  }
   @media (forced-colors: active) {
     .name {
       filter: none;

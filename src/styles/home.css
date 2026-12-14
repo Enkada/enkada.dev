@@ -329,19 +329,6 @@
       translate: 0 10px;
     }
   }
-  @keyframes lettering {
-    from {
-      opacity: 0;
-      clip-path: inset(0 100% 0 -12%);
-    }
-    to {
-      opacity: 1;
-      clip-path: inset(0 -12% 0 -12%);
-    }
-  }
-  .identity h1 {
-    animation: lettering 540ms var(--ease) backwards;
-  }
   .facts,
   .note,
   .socials,

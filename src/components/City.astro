@@ -96,7 +96,7 @@
   })
   document.addEventListener('visibilitychange', run)
   // Swapping the body can reset transitions on its pseudo-elements. Mark
-  // only journeys across the home boundary for the dimmer animation.
+  // only journeys across the home boundary for the dimmer and focus change.
   document.addEventListener('astro:before-swap', ({ newDocument, viewTransition }) => {
     // Native resize cancellation can reject the ready promise on WebKit.
     void viewTransition.ready.catch(() => {})
